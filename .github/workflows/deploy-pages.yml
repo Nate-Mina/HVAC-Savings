@@ -43,6 +43,8 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Build for GitHub Pages
+        env:
+          VITE_ACCESS_PASSWORD_HASH: ${{ secrets.VITE_ACCESS_PASSWORD_HASH }}
         run: npm run build -- --base="./"
 
       - name: Upload Pages artifact

@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { AppTab } from '../models/hvac.models';
+import { AuthGateService } from '../services/auth-gate.service';
 import { HvacCalculatorService } from '../services/hvac-calculator.service';
 import { IconComponent } from './icon.component';
 
@@ -70,8 +71,18 @@ interface SectionLink {
           </button>
         </nav>
 
-        <!-- Zone 3: Theme switch + primary action -->
-        <div class="flex items-center gap-2.5 shrink-0">
+        <!-- Zone 3: Lock + Theme switch + primary action -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            (click)="auth.lock()"
+            aria-label="Lock page"
+            title="Lock page"
+            class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            <app-icon name="lock" iconClass="w-4 h-4"></app-icon>
+          </button>
+
           <button
             type="button"
             (click)="hvac.toggleTheme()"
@@ -96,6 +107,7 @@ interface SectionLink {
 })
 export class HeaderComponent {
   readonly hvac = inject(HvacCalculatorService);
+  readonly auth = inject(AuthGateService);
 
   readonly sectionLinks: SectionLink[] = [
     { label: 'Schematic', sectionId: 'schematic' },

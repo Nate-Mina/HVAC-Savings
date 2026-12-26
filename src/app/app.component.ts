@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
+import { AuthGateComponent } from './components/auth-gate.component';
 import { ComparisonTableComponent } from './components/comparison-table.component';
 import { ControlToolbarComponent } from './components/control-toolbar.component';
 import { FooterComponent } from './components/footer.component';
@@ -10,6 +11,7 @@ import { SchematicDiagramComponent } from './components/schematic-diagram.compon
 import { SummaryCardsComponent } from './components/summary-cards.component';
 import { ToastComponent } from './components/toast.component';
 import { TradeoffsSectionComponent } from './components/tradeoffs-section.component';
+import { AuthGateService } from './services/auth-gate.service';
 import { HvacCalculatorService } from './services/hvac-calculator.service';
 
 @Component({
@@ -17,6 +19,7 @@ import { HvacCalculatorService } from './services/hvac-calculator.service';
   standalone: true,
   imports: [
     CommonModule,
+    AuthGateComponent,
     HeaderComponent,
     ControlToolbarComponent,
     HeroBannerComponent,
@@ -29,7 +32,10 @@ import { HvacCalculatorService } from './services/hvac-calculator.service';
     ToastComponent,
   ],
   template: `
-    <div class="min-h-screen flex flex-col justify-between bg-[#F7F8FA] dark:bg-[#0B0F17] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    <div
+      *ngIf="auth.isUnlocked(); else lockedGate"
+      class="min-h-screen flex flex-col justify-between bg-[#F7F8FA] dark:bg-[#0B0F17] text-slate-900 dark:text-slate-100 transition-colors duration-200"
+    >
       <app-header></app-header>
 
       <main
@@ -56,8 +62,13 @@ import { HvacCalculatorService } from './services/hvac-calculator.service';
       <app-footer></app-footer>
       <app-toast></app-toast>
     </div>
+
+    <ng-template #lockedGate>
+      <app-auth-gate></app-auth-gate>
+    </ng-template>
   `,
 })
 export class AppComponent {
   readonly hvac = inject(HvacCalculatorService);
+  readonly auth = inject(AuthGateService);
 }
