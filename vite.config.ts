@@ -1,11 +1,31 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 
-export default defineConfig(() => {
+function resolvePasswordHash(mode: string): string {
+  const env = loadEnv(mode, process.cwd(), '');
+  const raw = (process.env.VITE_ACCESS_PASSWORD_HASH || env.VITE_ACCESS_PASSWORD_HASH || '').trim();
+  if (!raw) {
+    return '';
+  }
+  // If already a 64-char SHA-256 hex digest, use as-is; otherwise hash it at build time
+  // so a plaintext secret is never embedded into the client bundle.
+  if (/^[0-9a-f]{64}$/i.test(raw)) {
+    return raw.toLowerCase();
+  }
+  return crypto.createHash('sha256').update(raw).digest('hex');
+}
+
+export default defineConfig(({mode}) => {
+  const passwordHash = resolvePasswordHash(mode);
+
   return {
+    define: {
+      'import.meta.env.VITE_ACCESS_PASSWORD_HASH': JSON.stringify(passwordHash),
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -28,8 +48,8 @@ export default defineConfig(() => {
         },
       },
     ],
-    // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
-    // with HMR disabled cannot split React across mismatched .vite/deps hashes.
+    // Pre-bundle Angular libraries at boot so lazy discovery
+    // with HMR disabled cannot split modules across mismatched .vite/deps hashes.
     optimizeDeps: {
       include: [
         '@angular/compiler',

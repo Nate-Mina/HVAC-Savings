@@ -45,7 +45,12 @@ jobs:
       - name: Build for GitHub Pages
         env:
           VITE_ACCESS_PASSWORD_HASH: ${{ secrets.VITE_ACCESS_PASSWORD_HASH }}
-        run: npm run build -- --base="./"
+        run: |
+          if [ -z "$VITE_ACCESS_PASSWORD_HASH" ]; then
+            echo "::error::Missing required repository secret VITE_ACCESS_PASSWORD_HASH."
+            exit 1
+          fi
+          npm run build -- --base="./"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

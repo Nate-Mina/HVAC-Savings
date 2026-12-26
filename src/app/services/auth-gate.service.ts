@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 
-const LOCAL_HASH_KEY = 'hvac-access-hash';
+const LEGACY_LOCAL_HASH_KEY = 'hvac-access-hash';
 const UNLOCK_KEY_PREFIX = 'hvac-unlocked-';
 
 function getEnvPasswordHash(): string {
@@ -19,39 +19,33 @@ function constantTimeEqual(a: string, b: string): boolean {
 
 @Injectable({ providedIn: 'root' })
 export class AuthGateService {
-  private readonly envHash = getEnvPasswordHash();
-
-  readonly configuredHash = signal<string>(this.loadInitialHash());
+  readonly configuredHash = getEnvPasswordHash();
+  readonly isConfigured = computed<boolean>(() => /^[0-9a-f]{64}$/.test(this.configuredHash));
   readonly isUnlocked = signal<boolean>(this.readSessionUnlock());
   readonly isChecking = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
-  readonly pendingSetupHash = signal<string | null>(null);
 
-  readonly sourceMode = computed<'env' | 'local' | 'unset'>(() => {
-    if (this.envHash) return 'env';
-    if (this.configuredHash()) return 'local';
-    return 'unset';
-  });
-
-  private loadInitialHash(): string {
-    if (this.envHash) return this.envHash;
-    if (typeof localStorage === 'undefined') return '';
-    try {
-      return (localStorage.getItem(LOCAL_HASH_KEY) ?? '').trim().toLowerCase();
-    } catch {
-      return '';
+  constructor() {
+    // Purge any previously stored browser-local password hash so only the secret-configured password works.
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.removeItem(LEGACY_LOCAL_HASH_KEY);
+      } catch {
+        // Ignore storage restrictions in sandboxed iframes
+      }
     }
   }
 
-  private sessionKey(hash: string): string {
-    return `${UNLOCK_KEY_PREFIX}${hash.slice(0, 12)}`;
+  private sessionKey(): string {
+    return `${UNLOCK_KEY_PREFIX}${this.configuredHash.slice(0, 12)}`;
   }
 
   private readSessionUnlock(): boolean {
-    const hash = this.loadInitialHash();
-    if (!hash || typeof sessionStorage === 'undefined') return false;
+    if (!/^[0-9a-f]{64}$/.test(this.configuredHash) || typeof sessionStorage === 'undefined') {
+      return false;
+    }
     try {
-      return sessionStorage.getItem(this.sessionKey(hash)) === '1';
+      return sessionStorage.getItem(this.sessionKey()) === '1';
     } catch {
       return false;
     }
@@ -69,9 +63,8 @@ export class AuthGateService {
   }
 
   async unlock(password: string): Promise<boolean> {
-    const expected = this.configuredHash();
-    if (!expected) {
-      this.errorMessage.set('No password is configured yet.');
+    if (!this.isConfigured()) {
+      this.errorMessage.set('Access password secret is not configured in this build.');
       return false;
     }
     if (!password) {
@@ -84,14 +77,14 @@ export class AuthGateService {
 
     try {
       const actual = await this.sha256Hex(password);
-      if (!constantTimeEqual(actual, expected)) {
+      if (!constantTimeEqual(actual, this.configuredHash)) {
         this.errorMessage.set('Incorrect password. Please try again.');
         return false;
       }
 
       if (typeof sessionStorage !== 'undefined') {
         try {
-          sessionStorage.setItem(this.sessionKey(expected), '1');
+          sessionStorage.setItem(this.sessionKey(), '1');
         } catch {
           // Ignore storage restrictions in sandboxed iframes
         }
@@ -106,62 +99,14 @@ export class AuthGateService {
     }
   }
 
-  async setLocalPassword(password: string, confirmPassword: string): Promise<boolean> {
-    if (password.length < 4) {
-      this.errorMessage.set('Choose a password of at least 4 characters.');
-      return false;
-    }
-    if (password !== confirmPassword) {
-      this.errorMessage.set('Passwords do not match.');
-      return false;
-    }
-
-    this.isChecking.set(true);
-    this.errorMessage.set(null);
-
-    try {
-      const hash = await this.sha256Hex(password);
-      if (typeof localStorage !== 'undefined') {
-        try {
-          localStorage.setItem(LOCAL_HASH_KEY, hash);
-        } catch {
-          // Ignore storage restrictions
-        }
-      }
-      this.configuredHash.set(hash);
-      this.pendingSetupHash.set(hash);
-      return true;
-    } catch {
-      this.errorMessage.set('Unable to hash password in this browser.');
-      return false;
-    } finally {
-      this.isChecking.set(false);
-    }
-  }
-
-  finishSetupAndEnter(): void {
-    const hash = this.configuredHash();
-    if (hash && typeof sessionStorage !== 'undefined') {
-      try {
-        sessionStorage.setItem(this.sessionKey(hash), '1');
-      } catch {
-        // Ignore storage restrictions
-      }
-    }
-    this.pendingSetupHash.set(null);
-    this.isUnlocked.set(true);
-  }
-
   lock(): void {
-    const hash = this.configuredHash();
-    if (hash && typeof sessionStorage !== 'undefined') {
+    if (typeof sessionStorage !== 'undefined' && this.configuredHash) {
       try {
-        sessionStorage.removeItem(this.sessionKey(hash));
+        sessionStorage.removeItem(this.sessionKey());
       } catch {
         // Ignore storage restrictions
       }
     }
-    this.pendingSetupHash.set(null);
     this.errorMessage.set(null);
     this.isUnlocked.set(false);
   }
