@@ -1,0 +1,6 @@
+{
+  "name": "Home HVAC Economics",
+  "description": "Interactive year-round heating, cooling, domestic hot water, pool condenser, and hybrid dryer cost and efficiency comparison built with Angular.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

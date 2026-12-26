@@ -1,0 +1,163 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes flowDash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.animate-flow {
+  stroke-dasharray: 8 4;
+  animation: flowDash 1.05s linear infinite;
+}
+
+.animate-flow-slow {
+  stroke-dasharray: 10 6;
+  animation: flowDash 1.75s linear infinite;
+}
+
+.flow-group {
+  transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-flow,
+  .animate-flow-slow {
+    animation: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Crisp accessible range input */
+input[type="range"].hvac-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+input[type="range"].hvac-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--slider-accent, #059669);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].hvac-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type="range"].hvac-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--slider-accent, #059669);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+}
+
+input[type="range"].hvac-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.35);
+}
+
+/* Dark-mode SVG schematic helper rules so inline SVG respects .dark class reliably */
+.schematic-svg .svg-zone-out { fill: #f1f5f9; stroke: #cbd5e1; }
+.dark .schematic-svg .svg-zone-out { fill: #0f172a; stroke: #334155; }
+
+.schematic-svg .svg-zone-out-pool { fill: #ecfeff; stroke: #a5f3fc; }
+.dark .schematic-svg .svg-zone-out-pool { fill: #082f3a; stroke: #155e75; }
+
+.schematic-svg .svg-zone-in-winter { fill: #f0fdf4; stroke: #bbf7d0; }
+.dark .schematic-svg .svg-zone-in-winter { fill: #0c1f17; stroke: #14532d; }
+
+.schematic-svg .svg-zone-in-summer { fill: #f0f9ff; stroke: #bae6fd; }
+.dark .schematic-svg .svg-zone-in-summer { fill: #0c1d2e; stroke: #075985; }
+
+.schematic-svg .svg-card { fill: #ffffff; }
+.dark .schematic-svg .svg-card { fill: #111827; }
+
+.schematic-svg .svg-subcard { fill: #f8fafc; stroke: #cbd5e1; }
+.dark .schematic-svg .svg-subcard { fill: #1e293b; stroke: #475569; }
+
+.schematic-svg .svg-pool-basin { fill: #cffafe; stroke: #06b6d4; }
+.dark .schematic-svg .svg-pool-basin { fill: #083344; stroke: #22d3ee; }
+
+.schematic-svg .svg-ducts-hot { fill: #fef2f2; stroke: #ef4444; }
+.dark .schematic-svg .svg-ducts-hot { fill: #2b1416; stroke: #991b1b; }
+
+.schematic-svg .svg-ducts-cold { fill: #e0f2fe; stroke: #0284c7; }
+.dark .schematic-svg .svg-ducts-cold { fill: #0c263b; stroke: #0369a1; }
+
+.schematic-svg .svg-tank { fill: #fff7ed; stroke: #f97316; }
+.dark .schematic-svg .svg-tank { fill: #29180c; stroke: #c2410c; }
+
+.schematic-svg .svg-dryer-bg { fill: #fffbeb; stroke: #f59e0b; }
+.dark .schematic-svg .svg-dryer-bg { fill: #271e09; stroke: #d97706; }
+
+.schematic-svg .svg-gas { fill: #fef3c7; stroke: #f59e0b; }
+.dark .schematic-svg .svg-gas { fill: #2a200a; stroke: #d97706; }
+
+.schematic-svg .svg-wall { fill: #cbd5e1; }
+.dark .schematic-svg .svg-wall { fill: #334155; }
+
+.schematic-svg .svg-text-primary { fill: #0f172a; }
+.dark .schematic-svg .svg-text-primary { fill: #f8fafc; }
+
+.schematic-svg .svg-text-secondary { fill: #475569; }
+.dark .schematic-svg .svg-text-secondary { fill: #cbd5e1; }
+
+.schematic-svg .svg-text-muted { fill: #64748b; }
+.dark .schematic-svg .svg-text-muted { fill: #94a3b8; }
+
+.schematic-svg .svg-text-emerald { fill: #047857; }
+.dark .schematic-svg .svg-text-emerald { fill: #34d399; }
+
+.schematic-svg .svg-text-sky { fill: #0369a1; }
+.dark .schematic-svg .svg-text-sky { fill: #38bdf8; }
+
+.schematic-svg .svg-text-cyan { fill: #0e7490; }
+.dark .schematic-svg .svg-text-cyan { fill: #22d3ee; }
+
+.schematic-svg .svg-text-amber { fill: #b45309; }
+.dark .schematic-svg .svg-text-amber { fill: #fbbf24; }
+
+.schematic-svg .svg-text-orange { fill: #c2410c; }
+.dark .schematic-svg .svg-text-orange { fill: #fb923c; }
+
+.schematic-svg .svg-text-red { fill: #b91c1c; }
+.dark .schematic-svg .svg-text-red { fill: #f87171; }

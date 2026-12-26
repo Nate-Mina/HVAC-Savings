@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home Heating Cost & Efficiency Comparison</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Load Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'media',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            900: '#14532d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-emerald-500 selection:text-white transition-colors duration-200">
+
+    <!-- Main Container -->
+    <div class="min-h-screen flex flex-col justify-between">
+        
+        <!-- Header Section -->
+        <header class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div id="headerIconBg" class="p-2.5 bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-xl transition-colors">
+                        <i id="headerIcon" data-lucide="flame" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight">Home HVAC Economics</h1>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Year-Round Heating & Cooling Comparison</p>
+                    </div>
+                </div>
+                
+                <div class="flex flex-wrap items-center gap-3">
+                    <!-- Season Mode Switcher -->
+                    <div class="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700" role="group" aria-label="Season Mode">
+                        <button 
+                            type="button" 
+                            id="btnWinter" 
+                            onclick="setSeason('winter')" 
+                            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm transition-all cursor-pointer"
+                        >
+                            <i data-lucide="flame" class="w-3.5 h-3.5"></i> Winter Heating
+                        </button>
+                        <button 
+                            type="button" 
+                            id="btnSummer" 
+                            onclick="setSeason('summer')" 
+                            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                        >
+                            <i data-lucide="snowflake" class="w-3.5 h-3.5"></i> Summer Cooling
+                        </button>
+                    </div>
+
+                    <!-- Hydronic Clothes Dryer Loop Toggle (Works Year-Round: Winter & Summer) -->
+                    <button 
+                        type="button" 
+                        id="btnDryerLoop" 
+                        onclick="toggleDryerLoop()" 
+                        aria-pressed="false"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-amber-400 transition-all cursor-pointer"
+                    >
+                        <i data-lucide="shirt" class="w-3.5 h-3.5"></i>
+                        <span>Hybrid Tank-Dryer Loop: <strong id="dryerStateLabel">OFF</strong></span>
+                    </button>
+
+                    <!-- Summer Condenser Sink Switcher (Visible in Summer Mode) -->
+                    <div id="summerSinkGroup" class="hidden inline-flex p-1 bg-sky-50 dark:bg-sky-950/60 rounded-xl border border-sky-200 dark:border-sky-800" role="group" aria-label="Summer Condenser Heat Sink">
+                        <button 
+                            type="button" 
+                            id="btnSinkOutdoor" 
+                            onclick="setSummerSink('outdoor')" 
+                            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-300 shadow-sm transition-all cursor-pointer"
+                        >
+                            <i data-lucide="wind" class="w-3.5 h-3.5"></i> Outdoor Condenser
+                        </button>
+                        <button 
+                            type="button" 
+                            id="btnSinkPool" 
+                            onclick="setSummerSink('pool')" 
+                            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
+                        >
+                            <i data-lucide="waves" class="w-3.5 h-3.5"></i> Swimming Pool Dump
+                        </button>
+                    </div>
+
+                    <!-- Interactive Therm Slider Control -->
+                    <div class="flex items-center gap-3 bg-slate-100 dark:bg-slate-800/80 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <label for="thermSlider" class="text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                            <span id="seasonLabel">Winter Load</span>: <span id="thermDisplay" class="font-bold text-emerald-600 dark:text-emerald-400 text-sm">600</span> Therms
+                        </label>
+                        <input 
+                            type="range" 
+                            id="thermSlider" 
+                            min="100" 
+                            max="1200" 
+                            step="50" 
+                            value="600" 
+                            class="w-24 sm:w-32 accent-emerald-600 cursor-pointer"
+                            aria-label="Adjust Seasonal Load in Therms"
+                        >
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 w-full space-y-10">
+
+            <!-- Hero Highlight Banner -->
+            <section id="heroBanner" class="bg-gradient-to-br from-slate-900 to-slate-800 dark:from-slate-900 dark:to-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden transition-all">
+                <div id="heroGlow" class="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none transition-colors"></div>
+                <div class="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+                    <div class="lg:col-span-2 space-y-3">
+                        <div id="heroBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold tracking-wide uppercase">
+                            <i data-lucide="zap" class="w-3.5 h-3.5"></i> Combined Heat & Power (CHP) + Heat Pump
+                        </div>
+                        <h2 id="heroTitle" class="text-2xl sm:text-3xl font-bold tracking-tight">
+                            Why Capturing Waste Heat Changes the Math
+                        </h2>
+                        <p id="heroDesc" class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                            Standard engines lose 70–80% of fuel energy as waste heat. By routing exhaust and cooling heat directly into your home while using the mechanical shaft work to drive a heat pump, you achieve over <span class="text-white font-semibold">140%+ effective thermal efficiency</span>—beating standard furnaces and electric heat pumps on fuel cost.
+                        </p>
+                    </div>
+                    <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-5 flex flex-col justify-center">
+                        <span id="savingsEyebrow" class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Estimated Winter Savings</span>
+                        <div class="mt-1 flex items-baseline gap-2">
+                            <span id="savingsDisplay" class="text-3xl sm:text-4xl font-extrabold text-emerald-400">$381</span>
+                            <span id="savingsPrimaryRef" class="text-xs text-slate-300">vs. Gas Furnace</span>
+                        </div>
+                        <p id="savingsSubtext" class="text-xs text-slate-400 mt-2">
+                            Saves <span id="hpSavingsDisplay" class="text-emerald-300 font-semibold">$770</span> compared to an electric heat pump over a <span class="therm-text">600</span>-therm winter.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Summary Cards Grid -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6" id="cardsContainer">
+                <!-- Cards injected dynamically via JS for instant reactivity with slider -->
+            </section>
+
+            <!-- Interactive System Schematic & Heat Recovery Diagram -->
+            <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div id="schematicEyebrow" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1">
+                            <i data-lucide="cpu" class="w-3.5 h-3.5"></i> System Architecture — Heating Mode
+                        </div>
+                        <h3 id="schematicTitle" class="text-lg font-bold">How the Gas-Engine Heat Pump & Total Heat Recapture Works</h3>
+                        <p id="schematicDesc" class="text-sm text-slate-500 dark:text-slate-400">Visualizing the 3 heat pathways: ambient heat pumping, engine block radiator recovery, and corrugated exhaust heat exchange.</p>
+                    </div>
+                    <!-- Interactive Flow Highlight Controls -->
+                    <div class="flex flex-wrap gap-2" id="diagramControls">
+                        <button onclick="highlightPath('all')" data-path="all" class="path-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition-all cursor-pointer">
+                            All Flows
+                        </button>
+                        <button onclick="highlightPath('heatpump')" data-path="heatpump" class="path-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer">
+                            1. Heat Pump Loop
+                        </button>
+                        <button onclick="highlightPath('radiator')" data-path="radiator" class="path-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer">
+                            2. Engine Radiator
+                        </button>
+                        <button onclick="highlightPath('exhaust')" data-path="exhaust" class="path-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer">
+                            3. Corrugated Exhaust
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Responsive SVG Schematic Container -->
+                <div class="p-4 sm:p-8 bg-slate-50/70 dark:bg-slate-950/60 overflow-x-auto">
+                    <div id="schematicSvgWrapper" class="min-w-[780px] max-w-5xl mx-auto">
+                        <!-- SVG dynamically injected by renderSchematic() for Winter vs Summer Mode -->
+                    </div>
+                </div>
+
+                <!-- 3-Step Mechanical Walkthrough Cards -->
+                <div id="walkthroughContainer" class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                    <!-- Walkthrough cards dynamically updated for Winter vs Summer -->
+                </div>
+            </section>
+
+            <!-- Detailed Comparison Table -->
+            <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 id="tableTitle" class="text-lg font-bold">Full Heating Cost & Efficiency Breakdown</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Comparing cost per therm (100,000 BTU) and total seasonal operating expense.</p>
+                    </div>
+                    <button 
+                        onclick="copyTableSummary()" 
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl transition-colors cursor-pointer self-start sm:self-auto"
+                    >
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span id="copyBtnText">Copy Summary</span>
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                                <th class="py-4 px-6">HVAC System</th>
+                                <th class="py-4 px-6">Energy Source</th>
+                                <th class="py-4 px-6">Effective Efficiency</th>
+                                <th class="py-4 px-6">Cost / Therm</th>
+                                <th class="py-4 px-6"><span id="tableSeasonHeader">Winter</span> Cost (<span class="therm-text">600</span> Thm)</th>
+                                <th class="py-4 px-6">Practicality & Trade-offs</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody" class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                            <!-- Rows injected dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Practicality & Engineering Reality Section -->
+            <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+                    <div class="flex items-center gap-3 text-emerald-600 dark:text-emerald-400">
+                        <div class="p-2 bg-emerald-500/10 rounded-lg">
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                        </div>
+                        <h4 id="prosTitle" class="font-bold text-base text-slate-900 dark:text-white">Why It Wins on Fuel Physics</h4>
+                    </div>
+                    <ul id="prosList" class="space-y-3 text-sm text-slate-600 dark:text-slate-300">
+                        <!-- Dynamically updated by season -->
+                    </ul>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+                    <div class="flex items-center gap-3 text-amber-600 dark:text-amber-400">
+                        <div class="p-2 bg-amber-500/10 rounded-lg">
+                            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                        </div>
+                        <h4 id="consTitle" class="font-bold text-base text-slate-900 dark:text-white">Why It Isn't In Every Home</h4>
+                    </div>
+                    <ul id="consList" class="space-y-3 text-sm text-slate-600 dark:text-slate-300">
+                        <!-- Dynamically updated by season -->
+                    </ul>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+            <p>1 Therm = 100,000 BTU (~100 cu. ft. of natural gas). Calculations based on regional utility averages.</p>
+        </footer>
+    </div>
+
+    <!-- Custom Toast Notification (No alert() used) -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium z-50">
+        <i data-lucide="check" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+        <span id="toastMessage">Comparison copied to clipboard!</span>
+    </div>
+
+    <script>
+        let currentSeason = 'winter';
+        let currentSummerSink = 'outdoor'; // 'outdoor' or 'pool'
+        let dryerLoopEnabled = false;
+        let currentPathFilter = 'all';
+
+        // Dataset for Winter Heating vs Summer Cooling
+        // Regional utility baseline: Natural Gas ~$1.88/therm, Electricity ~$0.224/kWh ($6.565/therm equivalent)
+        const seasonalData = {
+            winter: {
+                defaultTherms: 600,
+                seasonName: 'Winter',
+                loadLabel: 'Winter Load',
+                heroBadge: 'Combined Heat & Power (CHP) + Heat Pump',
+                heroTitle: 'Why Capturing Waste Heat Changes the Math',
+                heroDesc: 'Standard engines lose 70–80% of fuel energy as waste heat. By routing exhaust and cooling heat directly into your home while using the mechanical shaft work to drive a heat pump, you achieve over <span class="text-white font-semibold">140%+ effective thermal efficiency</span>—beating standard furnaces and electric heat pumps on fuel cost.',
+                savingsEyebrow: 'Estimated Winter Savings',
+                savingsPrimaryRef: 'vs. Gas Furnace',
+                schematicEyebrow: 'System Architecture — Winter Heating Mode',
+                schematicTitle: 'How the Gas-Engine Heat Pump & Total Heat Recapture Works',
+                schematicDesc: 'Visualizing the 3 heat pathways: ambient heat pumping, engine block radiator recovery, and corrugated exhaust heat exchange.',
+                tableTitle: 'Full Heating Cost & Efficiency Breakdown',
+                prosTitle: 'Why It Wins on Winter Fuel Physics',
+                pros: [
+                    '<strong>Zero Wasted Combustion Heat:</strong> Instead of venting hot exhaust outside, heat exchangers recover ~90% of the engine\'s thermal losses directly into your living space.',
+                    '<strong>Free Ambient Heat & Blower Power:</strong> The 25–30% mechanical shaft power drives both the refrigerant compressor and the house air blower fan—eliminating grid electricity costs.',
+                    '<strong>Bypasses Grid Losses:</strong> Avoids the 50–60% thermal losses at distant power plants and electricity transmission fees.'
+                ],
+                consTitle: 'Why It Isn\'t In Every Home',
+                cons: [
+                    '<strong>Mechanical Maintenance:</strong> Small internal combustion engines require oil changes, spark plugs, belts, and rebuilds every few thousand hours.',
+                    '<strong>Noise & Vibration:</strong> Isolating engine vibration and acoustic rumble inside a residential utility room adds heavy engineering cost.',
+                    '<strong>Exhaust & CO Safety:</strong> Indoor exhaust heat recovery requires fail-safe heat exchangers and sensors to eliminate carbon monoxide risks.'
+                ],
+                systems: [
+                    {
+                        id: 'custom-chp',
+                        name: 'Gas-Engine Heat Pump + Blower',
+                        subtitle: 'Custom CHP + Shaft-Driven Fan',
+                        source: 'Natural Gas Only',
+                        efficiency: '~150% (Zero Grid Power)',
+                        costPerTherm: 1.28, // ~$1.34 fuel minus ~$0.06/therm saved by eliminating electric blower motor
+                        badge: 'Lowest Fuel Cost',
+                        badgeColor: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+                        barColor: 'bg-emerald-500',
+                        highlight: true,
+                        tradeoff: 'Eliminates blower electric bill (~$0.06/thm saved); high mechanical complexity'
+                    },
+                    {
+                        id: 'gas-furnace',
+                        name: 'Standard Gas Furnace',
+                        subtitle: 'High-Efficiency Condensing',
+                        source: 'Natural Gas',
+                        efficiency: '95% AFUE',
+                        costPerTherm: 1187 / 600, // ~$1.98/therm
+                        badge: 'Most Common',
+                        badgeColor: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
+                        barColor: 'bg-blue-500',
+                        highlight: false,
+                        tradeoff: 'Reliable & proven, but capped under 100% efficiency'
+                    },
+                    {
+                        id: 'electric-hp',
+                        name: 'Electric Heat Pump',
+                        subtitle: 'Air-Source Cold Climate',
+                        source: 'Electricity',
+                        efficiency: '250% (COP 2.5)',
+                        costPerTherm: 1576 / 600, // ~$2.63/therm
+                        badge: 'Clean & Simple',
+                        badgeColor: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30',
+                        barColor: 'bg-indigo-500',
+                        highlight: false,
+                        tradeoff: 'Zero local emissions & low maintenance; higher electric rate'
+                    },
+                    {
+                        id: 'electric-baseboard',
+                        name: 'Electric Baseboard',
+                        subtitle: 'Direct Resistance Heating',
+                        source: 'Electricity',
+                        efficiency: '100% (COP 1.0)',
+                        costPerTherm: 3939 / 600, // ~$6.57/therm
+                        badge: 'Highest Cost',
+                        badgeColor: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
+                        barColor: 'bg-rose-500',
+                        highlight: false,
+                        tradeoff: 'Inexpensive to install, very costly to operate'
+                    }
+                ],
+                walkthrough: [
+                    {
+                        num: 1,
+                        color: 'text-blue-600 dark:text-blue-400',
+                        bg: 'bg-blue-500/15',
+                        title: 'Shaft-Driven Heat Pump & Blower',
+                        desc: 'The engine\'s crankshaft drives both the refrigerant compressor (~75 units of ambient heat) and the main house air blower fan directly via belt/pulley—cutting your electric bill to zero.'
+                    },
+                    {
+                        num: 2,
+                        color: 'text-orange-600 dark:text-orange-400',
+                        bg: 'bg-orange-500/15',
+                        title: 'Engine Coolant Radiator',
+                        desc: 'Instead of dumping engine coolant heat outdoors like a car radiator, an indoor air handler blows house air directly across the radiator fins to capture ~40 units of block heat.'
+                    },
+                    {
+                        num: 3,
+                        color: 'text-rose-600 dark:text-rose-400',
+                        bg: 'bg-rose-500/15',
+                        title: 'Corrugated Exhaust Exchanger',
+                        desc: 'Hot exhaust gases pass through a sealed, corrugated metal duct with high surface area. A secondary blower strips ~30 units of heat off the ridges before venting cool exhaust outside.'
+                    }
+                ]
+            },
+            summer: {
+                defaultTherms: 250,
+                seasonName: 'Summer',
+                loadLabel: 'Cooling Load',
+                heroBadge: 'Reversed AC + Domestic Hot Water Recovery',
+                heroTitle: 'Summer Cooling + Free Hot Water Tank Pre-Heating',
+                heroDesc: 'Instead of wasting engine heat outdoors in summer, a <span class="text-white font-semibold">liquid heat exchanger coil</span> dumps the engine radiator and exhaust heat into your domestic hot water tank. You get essentially <span class="text-white font-semibold">100% free hot showers & dishwashing</span> all summer—slashing your net cooling cost below even top-tier electric ACs.',
+                savingsEyebrow: 'Net Summer Savings (Cooling + DHW)',
+                savingsPrimaryRef: 'vs. Standard Electric AC + Gas Water Heater',
+                schematicEyebrow: 'System Architecture — Summer Cooling + Hot Water Recovery',
+                schematicTitle: 'How Reversed Cooling & Hot Water Tank Heat Dumping Works',
+                schematicDesc: 'Visualizing indoor air conditioning alongside engine radiator & exhaust heat recovery into your domestic hot water tank.',
+                tableTitle: 'Full Summer Cooling + Hot Water Net Cost Breakdown',
+                prosTitle: 'Why Water Heating Recovery Changes Summer Math',
+                pros: [
+                    '<strong>Dual-Purpose Fuel Burn:</strong> Every therm of gas burned to run your AC also generates ~0.65 therms of usable hot water—eliminating your separate summer water heating bill.',
+                    '<strong>Near-Zero Net Cooling Cost:</strong> Once you credit the gas or electricity you would have spent heating water (~$120–$380/summer), your net cooling cost drops to ~$0.56/therm.',
+                    '<strong>Year-Round Utilization:</strong> Unlike a standard AC that sits idle 6 months and a furnace that sits idle 6 months, one engine handles heating, cooling, and hot water all year.'
+                ],
+                consTitle: 'Engineering Trade-offs of Summer DHW Recovery',
+                cons: [
+                    '<strong>Thermal Storage Limit:</strong> Once your 50–80 gallon hot water tank reaches ~140°F, an automated bypass valve must still dump excess engine heat outside.',
+                    '<strong>Double-Wall Heat Exchanger Required:</strong> Plumbing codes require vented double-wall heat exchangers so engine coolant or exhaust gases can never contaminate potable tap water.',
+                    '<strong>Higher Upfront Plumbing Cost:</strong> Integrating a buffer tank, circulating pump, and three-way thermostatic bypass valves adds significant installation complexity.'
+                ],
+                systems: [
+                    {
+                        id: 'custom-chp-cool',
+                        name: 'Gas-Engine AC + Blower + DHW',
+                        subtitle: 'Reversed HP + Shaft Fan + Water Tank',
+                        source: 'Natural Gas Only',
+                        efficiency: '175% Combined (Zero Grid)',
+                        costPerTherm: 0.56, // $0.63 net cooling minus ~$0.07/therm saved by engine-driven air handler blower
+                        badge: 'Lowest Net Cost',
+                        badgeColor: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+                        barColor: 'bg-emerald-500',
+                        highlight: true,
+                        tradeoff: 'Includes DHW credit + zero electric fan draw; needs outdoor dump once tank hits 140°F'
+                    },
+                    {
+                        id: 'high-eff-elec-ac',
+                        name: 'Variable-Speed Electric AC',
+                        subtitle: 'SEER2 20 AC (No DHW Recovery)',
+                        source: 'Electricity',
+                        efficiency: '420% AC (COP 4.2)',
+                        costPerTherm: 6.565 / 4.2, // ~$1.56/therm cooling only
+                        badge: 'Best Electric AC',
+                        badgeColor: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
+                        barColor: 'bg-sky-500',
+                        highlight: false,
+                        tradeoff: 'Whisper quiet & simple, but still requires paying separately to heat water'
+                    },
+                    {
+                        id: 'std-elec-ac',
+                        name: 'Standard Central Electric AC',
+                        subtitle: 'SEER2 15 AC (No DHW Recovery)',
+                        source: 'Electricity',
+                        efficiency: '330% AC (COP 3.3)',
+                        costPerTherm: 6.565 / 3.3, // ~$1.99/therm cooling only
+                        badge: 'Most Common AC',
+                        badgeColor: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
+                        barColor: 'bg-blue-500',
+                        highlight: false,
+                        tradeoff: 'Standard baseline; rejects all condenser heat outdoors'
+                    },
+                    {
+                        id: 'window-ac',
+                        name: 'Older Window / Portable AC',
+                        subtitle: 'CEER 10 Unit (No DHW Recovery)',
+                        source: 'Electricity',
+                        efficiency: '240% AC (COP 2.4)',
+                        costPerTherm: 6.565 / 2.4, // ~$2.74/therm cooling only
+                        badge: 'Highest Cost',
+                        badgeColor: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
+                        barColor: 'bg-rose-500',
+                        highlight: false,
+                        tradeoff: 'Cheap upfront, noisy, and expensive per ton of cooling'
+                    }
+                ],
+                walkthrough: [
+                    {
+                        num: 1,
+                        color: 'text-sky-600 dark:text-sky-400',
+                        bg: 'bg-sky-500/15',
+                        title: 'Shaft-Driven AC & Air Blower',
+                        desc: 'The engine drives both the reversed AC compressor (~105 units heat removed) and the indoor air handler blower fan directly—saving an extra ~$0.07/therm in summer blower electricity.'
+                    },
+                    {
+                        num: 2,
+                        color: 'text-orange-600 dark:text-orange-400',
+                        bg: 'bg-orange-500/15',
+                        title: 'Radiator → Hot Water Coil',
+                        desc: 'Instead of blowing engine coolant heat into house ducts or outside, a closed-loop heat exchanger transfers ~38 units of engine heat directly into your hot water tank.'
+                    },
+                    {
+                        num: 3,
+                        color: 'text-rose-600 dark:text-rose-400',
+                        bg: 'bg-rose-500/15',
+                        title: 'Exhaust Water Pre-Heater',
+                        desc: 'Exhaust gases pass through a water-jacketed heat exchanger to capture ~27 more units into the hot water tank before venting outside (with an outdoor dump if tank hits 140°F).'
+                    }
+                ]
+            },
+            summer_pool: {
+                defaultTherms: 250,
+                seasonName: 'Summer (Pool)',
+                loadLabel: 'Cooling Load',
+                heroBadge: 'Reversed AC + DHW + Swimming Pool Heat Dump',
+                heroTitle: 'Cooling Your House Pays for Heating Your Swimming Pool',
+                heroDesc: 'Instead of dumping your AC condenser heat into hot outdoor air, a <span class="text-white font-semibold">titanium pool heat exchanger</span> dumps all the heat pulled from your house—plus any overflow from your hot water tank—straight into your swimming pool. Cooler pool water (78–84°F) also boosts AC compressor efficiency, creating a <span class="text-white font-semibold">net negative operating cost</span> once pool gas heater savings are credited.',
+                savingsEyebrow: 'Total Summer Savings (AC + DHW + Pool Heat)',
+                savingsPrimaryRef: 'vs. Electric AC + Gas Pool & Water Heaters',
+                schematicEyebrow: 'System Architecture — Summer Cooling + Swimming Pool & DHW Dump',
+                schematicTitle: 'How House AC Heat & Tank Overflow Heat Your Swimming Pool',
+                schematicDesc: 'Visualizing indoor AC heat rejected into a titanium pool heat exchanger alongside domestic hot water tank recovery.',
+                tableTitle: 'Full Summer Cooling + Hot Water + Pool Heating Net Cost',
+                prosTitle: 'Why a Swimming Pool is the Ultimate Summer Heat Sink',
+                pros: [
+                    '<strong>Massive Thermal Battery:</strong> A 15,000–25,000 gallon pool absorbs thousands of BTUs without overheating—eliminating the 140°F storage ceiling of a hot water tank.',
+                    '<strong>Higher AC Efficiency (Lower Head Pressure):</strong> Rejecting AC heat into 80°F pool water instead of 95°F summer air lowers refrigerant pressure, cutting engine fuel burn by ~12–15%.',
+                    '<strong>Eliminates Separate Pool Heater Fuel:</strong> Every 1 therm of cooling pumped out of your house delivers ~1.25 therms of free heat into your pool (worth ~$2.70/therm vs. a gas pool heater).'
+                ],
+                consTitle: 'Engineering Trade-offs of Pool Condenser Integration',
+                cons: [
+                    '<strong>Titanium / Cupronickel Heat Exchanger Required:</strong> Chlorinated or saltwater pool chemistry will rapidly corrode standard copper coils; marine-grade titanium exchangers are mandatory.',
+                    '<strong>Pool Pump Interlock & Bypass:</strong> The pool circulation pump must run whenever the AC runs, and an automated bypass valve is needed if the pool reaches 86°F+ in peak July.',
+                    '<strong>Seasonal Pool Cover Needed:</strong> To retain the free heat dumped during sunny afternoons, using a solar pool cover overnight prevents evaporative heat loss.'
+                ],
+                systems: [
+                    {
+                        id: 'custom-chp-pool',
+                        name: 'Gas-Engine AC + Pool + DHW',
+                        subtitle: 'Pool Condenser + Water Tank + Blower',
+                        source: 'Natural Gas Only',
+                        efficiency: '295% Combined (Net Credit)',
+                        costPerTherm: -1.92, // $0.48 gross fuel (boosted COP in 80F water) minus $1.16 DHW credit minus $1.24 pool gas heater savings (0.55 credited pool therms @ $2.25/thm)
+                        badge: 'Net Profit / Credit',
+                        badgeColor: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+                        barColor: 'bg-emerald-500',
+                        highlight: true,
+                        tradeoff: 'Credits both DHW ($1.16/thm) & Pool Heater ($1.24/thm); requires titanium exchanger'
+                    },
+                    {
+                        id: 'high-eff-elec-ac-pool',
+                        name: 'SEER2 20 AC + Gas Pool Heater',
+                        subtitle: 'Electric AC + Separate 84% Pool Heater',
+                        source: 'Elec + Gas',
+                        efficiency: 'AC 420% / Pool 84%',
+                        costPerTherm: 1.56 + 1.24, // $1.56 AC + $1.24 separate gas to match free pool heat
+                        badge: 'Best Separate Setup',
+                        badgeColor: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
+                        barColor: 'bg-sky-500',
+                        highlight: false,
+                        tradeoff: 'Pays for electricity to dump AC heat outdoors while burning gas to heat the pool'
+                    },
+                    {
+                        id: 'std-elec-ac-pool',
+                        name: 'Standard AC + Gas Pool Heater',
+                        subtitle: 'SEER2 15 AC + Separate 84% Pool Heater',
+                        source: 'Elec + Gas',
+                        efficiency: 'AC 330% / Pool 84%',
+                        costPerTherm: 1.99 + 1.24, // $1.99 AC + $1.24 separate gas pool heat
+                        badge: 'Typical Pool Home',
+                        badgeColor: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
+                        barColor: 'bg-blue-500',
+                        highlight: false,
+                        tradeoff: 'Double energy penalty: rejects house heat outside while buying gas for the pool'
+                    },
+                    {
+                        id: 'elec-ac-elec-pool',
+                        name: 'Standard AC + Electric Pool Heater',
+                        subtitle: 'SEER2 15 AC + Electric Resistance Pool',
+                        source: 'Electricity',
+                        efficiency: 'AC 330% / Pool 100%',
+                        costPerTherm: 1.99 + 3.61, // $1.99 AC + $3.61 electric resistance pool heat (0.55 * $6.565)
+                        badge: 'Highest Cost',
+                        badgeColor: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30',
+                        barColor: 'bg-rose-500',
+                        highlight: false,
+                        tradeoff: 'Extremely high electric bills when heating a pool alongside summer AC'
+                    }
+                ],
+                walkthrough: [
+                    {
+                        num: 1,
+                        color: 'text-cyan-600 dark:text-cyan-400',
+                        bg: 'bg-cyan-500/15',
+                        title: 'AC Condenser → Titanium Pool Coil',
+                        desc: 'Instead of an outdoor fan coil, hot refrigerant from cooling your house passes through a marine-grade titanium heat exchanger—dumping ~125 units of heat directly into your swimming pool.'
+                    },
+                    {
+                        num: 2,
+                        color: 'text-orange-600 dark:text-orange-400',
+                        bg: 'bg-orange-500/15',
+                        title: 'DHW Tank Priority + Pool Overflow',
+                        desc: 'Engine radiator (~38 units) and exhaust (~27 units) heat your domestic hot water tank first. Once the tank hits 140°F, a 3-way valve diverts all remaining heat into the swimming pool.'
+                    },
+                    {
+                        num: 3,
+                        color: 'text-emerald-600 dark:text-emerald-400',
+                        bg: 'bg-emerald-500/15',
+                        title: 'Double Utility Savings Credit',
+                        desc: 'You save ~$1.16/therm on domestic hot water PLUS ~$1.24/therm in gas pool-heater fuel—turning your summer air conditioning bill into a net ~$480 seasonal energy credit.'
+                    }
+                ]
+            }
+        };
+
+        // Helper to resolve active dataset key
+        function getActiveData() {
+            if (currentSeason === 'winter') return seasonalData.winter;
+            return currentSummerSink === 'pool' ? seasonalData.summer_pool : seasonalData.summer;
+        }
+
+        // Dryer credit per therm of seasonal HVAC load:
+        // Hybrid approach: Exhaust water jacket superheats the DHW tank to 145–155°F (thermal battery),
+        // feeding a closed-loop hydronic coil in the dryer intake. Supplies ~92% of drying heat safely (zero lint/CO risk)
+        // and works anytime even when the engine is off -> saves ~$0.25/therm in Winter and ~$0.42/therm in Summer.
+        function getDryerCreditPerTherm() {
+            if (!dryerLoopEnabled) return 0;
+            return currentSeason === 'winter' ? 0.25 : 0.42;
+        }
+
+        // Toggle Hydronic Clothes Dryer Loop on/off (available in both Winter and Summer)
+        function toggleDryerLoop() {
+            dryerLoopEnabled = !dryerLoopEnabled;
+            applySeasonUI();
+        }
+
+        // Format currency cleanly (handles negative net credit values gracefully)
+        function formatCurrency(amount, decimals = 0) {
+            const absVal = Math.abs(amount);
+            const formatted = new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            }).format(absVal);
+            return amount < 0 ? `-${formatted}` : formatted;
+        }
+
+        // Switch Summer Condenser Sink between Outdoor Condenser and Swimming Pool Dump
+        function setSummerSink(sink) {
+            currentSummerSink = sink;
+            if (currentSeason !== 'summer') {
+                setSeason('summer');
+                return;
+            }
+            applySeasonUI();
+        }
+
+        // Switch between Winter Heating and Summer Cooling modes
+        function setSeason(season) {
+            currentSeason = season;
+            const slider = document.getElementById('thermSlider');
+            const data = getActiveData();
+            slider.value = data.defaultTherms;
+            applySeasonUI();
+        }
+
+        // Apply all visual, text, schematic, and table updates for current state
+        function applySeasonUI() {
+            const data = getActiveData();
+            const slider = document.getElementById('thermSlider');
+
+            // Update Hydronic Dryer toggle button appearance
+            const btnDryerLoop = document.getElementById('btnDryerLoop');
+            const dryerStateLabel = document.getElementById('dryerStateLabel');
+            btnDryerLoop.setAttribute('aria-pressed', dryerLoopEnabled ? 'true' : 'false');
+            dryerStateLabel.textContent = dryerLoopEnabled ? 'ON' : 'OFF';
+            if (dryerLoopEnabled) {
+                btnDryerLoop.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-white border border-amber-500 shadow-sm transition-all cursor-pointer';
+            } else {
+                btnDryerLoop.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-amber-400 transition-all cursor-pointer';
+            }
+
+            // Update toggle button styles
+            const btnWinter = document.getElementById('btnWinter');
+            const btnSummer = document.getElementById('btnSummer');
+            const summerSinkGroup = document.getElementById('summerSinkGroup');
+            const btnSinkOutdoor = document.getElementById('btnSinkOutdoor');
+            const btnSinkPool = document.getElementById('btnSinkPool');
+            const headerIconBg = document.getElementById('headerIconBg');
+            const headerIcon = document.getElementById('headerIcon');
+            const heroGlow = document.getElementById('heroGlow');
+            const heroBadge = document.getElementById('heroBadge');
+            const schematicEyebrow = document.getElementById('schematicEyebrow');
+
+            if (currentSeason === 'winter') {
+                summerSinkGroup.classList.add('hidden');
+                btnWinter.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm transition-all cursor-pointer';
+                btnSummer.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer';
+                headerIconBg.className = 'p-2.5 bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-xl transition-colors';
+                headerIcon.setAttribute('data-lucide', 'flame');
+                heroGlow.className = 'absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none transition-colors';
+                heroBadge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold tracking-wide uppercase';
+                schematicEyebrow.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1';
+                slider.className = 'w-24 sm:w-32 accent-emerald-600 cursor-pointer';
+            } else {
+                summerSinkGroup.classList.remove('hidden');
+                btnSummer.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 shadow-sm transition-all cursor-pointer';
+                btnWinter.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer';
+
+                if (currentSummerSink === 'pool') {
+                    btnSinkPool.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-cyan-600 text-white shadow-sm transition-all cursor-pointer';
+                    btnSinkOutdoor.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer';
+                    headerIconBg.className = 'p-2.5 bg-cyan-500/10 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 rounded-xl transition-colors';
+                    headerIcon.setAttribute('data-lucide', 'waves');
+                    heroGlow.className = 'absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none transition-colors';
+                    heroBadge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 text-xs font-semibold tracking-wide uppercase';
+                    schematicEyebrow.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-600 dark:text-cyan-400 uppercase tracking-wider mb-1';
+                    slider.className = 'w-24 sm:w-32 accent-cyan-600 cursor-pointer';
+                } else {
+                    btnSinkOutdoor.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-300 shadow-sm transition-all cursor-pointer';
+                    btnSinkPool.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer';
+                    headerIconBg.className = 'p-2.5 bg-sky-500/10 dark:bg-sky-500/20 text-sky-600 dark:text-sky-400 rounded-xl transition-colors';
+                    headerIcon.setAttribute('data-lucide', 'snowflake');
+                    heroGlow.className = 'absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-sky-500/15 rounded-full blur-3xl pointer-events-none transition-colors';
+                    heroBadge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-500/30 text-sky-300 text-xs font-semibold tracking-wide uppercase';
+                    schematicEyebrow.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 uppercase tracking-wider mb-1';
+                    slider.className = 'w-24 sm:w-32 accent-sky-600 cursor-pointer';
+                }
+            }
+
+            // Update static text sections
+            const badgeIcon = currentSeason === 'winter' ? 'zap' : (currentSummerSink === 'pool' ? 'waves' : 'refresh-cw');
+            const dryerSuffix = dryerLoopEnabled ? ' + Hybrid Tank-Dryer Loop' : '';
+            const dryerHeroNote = dryerLoopEnabled
+                ? ' Additionally, our <span class="text-amber-300 font-semibold">hybrid exhaust-boosted tank loop</span> keeps your hot water tank at 145–155°F to feed a safe hydronic coil inside your clothes dryer—giving fast cycle times anytime without bringing hot exhaust pipes near dryer lint.'
+                : '';
+
+            document.getElementById('seasonLabel').textContent = data.loadLabel;
+            document.getElementById('heroBadge').innerHTML = `<i data-lucide="${badgeIcon}" class="w-3.5 h-3.5"></i> ${data.heroBadge}${dryerSuffix}`;
+            document.getElementById('heroTitle').textContent = data.heroTitle;
+            document.getElementById('heroDesc').innerHTML = data.heroDesc + dryerHeroNote;
+            document.getElementById('savingsEyebrow').textContent = data.savingsEyebrow + (dryerLoopEnabled ? ' + Dryer' : '');
+            document.getElementById('savingsPrimaryRef').textContent = data.savingsPrimaryRef;
+            document.getElementById('schematicEyebrow').innerHTML = `<i data-lucide="cpu" class="w-3.5 h-3.5"></i> ${data.schematicEyebrow}${dryerSuffix}`;
+            document.getElementById('schematicTitle').textContent = data.schematicTitle;
+            document.getElementById('schematicDesc').textContent = data.schematicDesc + (dryerLoopEnabled ? ' Includes hybrid exhaust-boosted 150°F DHW tank loop to the clothes dryer.' : '');
+            document.getElementById('tableTitle').textContent = data.tableTitle;
+            document.getElementById('tableSeasonHeader').textContent = data.seasonName;
+            document.getElementById('prosTitle').textContent = data.prosTitle;
+            document.getElementById('consTitle').textContent = data.consTitle;
+
+            const prosItems = [...data.pros];
+            if (dryerLoopEnabled) {
+                prosItems.push('<strong>Hybrid Exhaust-Boosted Tank + Dryer Loop:</strong> An exhaust water jacket keeps your hot water tank at 145–155°F so a safe hydronic coil heats your clothes dryer fast—even when the engine is off—with zero exhaust-to-lint fire or CO risk (~$0.25–$0.42/therm saved).');
+            }
+
+            document.getElementById('prosList').innerHTML = prosItems.map(item => `
+                <li class="flex items-start gap-2.5">
+                    <span class="text-emerald-500 font-bold mt-0.5">•</span>
+                    <span>${item}</span>
+                </li>
+            `).join('');
+
+            document.getElementById('consList').innerHTML = data.cons.map(item => `
+                <li class="flex items-start gap-2.5">
+                    <span class="text-amber-500 font-bold mt-0.5">•</span>
+                    <span>${item}</span>
+                </li>
+            `).join('');
+
+            renderSchematic(currentSeason, currentSummerSink, dryerLoopEnabled);
+            highlightPath(currentPathFilter);
+            renderComparison(parseInt(slider.value, 10));
+            lucide.createIcons();
+        }
+
+        // Build effective systems list incorporating the optional Hydronic Clothes Dryer Loop credit
+        function getComputedSystems() {
+            const data = getActiveData();
+            const dryerCredit = getDryerCreditPerTherm();
+            return data.systems.map((sys, idx) => {
+                if (idx === 0 && dryerCredit > 0) {
+                    return {
+                        ...sys,
+                        name: `${sys.name} + Hybrid Dryer`,
+                        subtitle: `${sys.subtitle} + Exhaust-Boosted Tank Dryer Coil`,
+                        costPerTherm: +(sys.costPerTherm - dryerCredit).toFixed(2),
+                        tradeoff: `${sys.tradeoff}; +$${dryerCredit.toFixed(2)}/thm hybrid dryer kWh credit`
+                    };
+                }
+                return sys;
+            });
+        }
+
+        // Render Cards and Table based on current season & therm slider value
+        function renderComparison(therms) {
+            const systems = getComputedSystems();
+            const dryerCredit = getDryerCreditPerTherm();
+            const dryerTotalSaved = Math.round(dryerCredit * therms);
+            const cardsContainer = document.getElementById('cardsContainer');
+            const tableBody = document.getElementById('tableBody');
+            
+            // Update all therm text indicators
+            const thermDisplay = document.getElementById('thermDisplay');
+            thermDisplay.textContent = therms;
+            thermDisplay.className = currentSeason === 'winter' 
+                ? 'font-bold text-emerald-600 dark:text-emerald-400 text-sm' 
+                : (currentSummerSink === 'pool' ? 'font-bold text-cyan-600 dark:text-cyan-400 text-sm' : 'font-bold text-sky-600 dark:text-sky-400 text-sm');
+
+            document.querySelectorAll('.therm-text').forEach(el => el.textContent = therms);
+
+            // Calculate max cost for proportional visual bar scaling
+            const maxSeasonCost = Math.max(...systems.map(s => Math.max(0, s.costPerTherm * therms)));
+
+            // Update Hero Savings numbers based on season, summer sink, and dryer loop
+            const dryerNoteHtml = dryerLoopEnabled
+                ? ` <span class="text-amber-300 font-semibold">(+$${dryerTotalSaved} dryer savings)</span>`
+                : '';
+
+            if (currentSeason === 'winter') {
+                const chpCost = Math.round(systems[0].costPerTherm * therms);
+                const furnaceCost = Math.round(systems[1].costPerTherm * therms);
+                const hpCost = Math.round(systems[2].costPerTherm * therms);
+
+                document.getElementById('savingsDisplay').textContent = formatCurrency(furnaceCost - chpCost, 0);
+                document.getElementById('savingsDisplay').className = 'text-3xl sm:text-4xl font-extrabold text-emerald-400';
+                document.getElementById('savingsSubtext').innerHTML = `
+                    Saves <span class="text-emerald-300 font-semibold">${formatCurrency(hpCost - chpCost, 0)}</span> vs. an electric heat pump over <span class="therm-text">${therms}</span> therms${dryerNoteHtml}.
+                `;
+            } else if (currentSummerSink === 'pool') {
+                const chpNetCost = Math.round(systems[0].costPerTherm * therms); // negative = net credit
+                const stdAcPlusPoolCost = Math.round(systems[2].costPerTherm * therms);
+                const dhwCredit = Math.round(1.16 * therms);
+                const poolCredit = Math.round(1.24 * therms);
+                const totalSavingsVsStd = stdAcPlusPoolCost - chpNetCost;
+
+                document.getElementById('savingsDisplay').textContent = formatCurrency(totalSavingsVsStd, 0);
+                document.getElementById('savingsDisplay').className = 'text-3xl sm:text-4xl font-extrabold text-cyan-300';
+                document.getElementById('savingsSubtext').innerHTML = `
+                    Credits <span class="text-cyan-300 font-semibold">${formatCurrency(poolCredit, 0)}</span> pool + <span class="text-emerald-300 font-semibold">${formatCurrency(dhwCredit, 0)}</span> DHW${dryerNoteHtml} (net <span class="text-emerald-300 font-semibold">${formatCurrency(Math.abs(chpNetCost), 0)} credit</span>).
+                `;
+            } else {
+                const chpNetCoolCost = Math.round(systems[0].costPerTherm * therms);
+                const highEffAcCost = Math.round(systems[1].costPerTherm * therms);
+                const stdAcCost = Math.round(systems[2].costPerTherm * therms);
+                const dhwCredit = Math.round(1.16 * therms);
+
+                document.getElementById('savingsDisplay').textContent = formatCurrency(stdAcCost - chpNetCoolCost, 0);
+                document.getElementById('savingsDisplay').className = 'text-3xl sm:text-4xl font-extrabold text-emerald-400';
+                document.getElementById('savingsSubtext').innerHTML = `
+                    Includes <span class="text-emerald-300 font-semibold">${formatCurrency(dhwCredit, 0)}</span> free DHW${dryerNoteHtml}, beating SEER2 20 AC by <span class="text-sky-300 font-semibold">${formatCurrency(highEffAcCost - chpNetCoolCost, 0)}</span>.
+                `;
+            }
+
+            // Render Summary Cards
+            cardsContainer.innerHTML = systems.map(sys => {
+                const seasonTotal = Math.round(sys.costPerTherm * therms);
+                const isCredit = seasonTotal < 0;
+                const barWidth = isCredit ? 8 : Math.max(8, Math.round((seasonTotal / Math.max(1, maxSeasonCost)) * 100));
+                const cardRing = sys.highlight 
+                    ? 'ring-2 ring-emerald-500 border-emerald-500/50 dark:border-emerald-500/50 shadow-md' 
+                    : 'border-slate-200 dark:border-slate-800';
+
+                const displayTotal = isCredit
+                    ? `${formatCurrency(Math.abs(seasonTotal), 0)} <span class="text-sm font-bold text-emerald-600 dark:text-emerald-400">credit</span>`
+                    : formatCurrency(seasonTotal, 0);
+
+                return `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border ${cardRing} p-5 flex flex-col justify-between transition-all hover:shadow-md">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${sys.badgeColor}">
+                                    ${sys.badge}
+                                </span>
+                                <span class="text-xs font-medium text-slate-400">${sys.source}</span>
+                            </div>
+                            <h3 class="font-bold text-base text-slate-900 dark:text-white">${sys.name}</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${sys.subtitle}</p>
+                        </div>
+
+                        <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+                            <div class="flex items-baseline justify-between">
+                                <span class="text-2xl font-extrabold ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">${displayTotal}</span>
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">${formatCurrency(sys.costPerTherm, 2)} / thm</span>
+                            </div>
+                            <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full mt-3 overflow-hidden">
+                                <div class="${sys.barColor} h-full rounded-full transition-all duration-300" style="width: ${barWidth}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Render Detailed Table Rows
+            tableBody.innerHTML = systems.map(sys => {
+                const seasonTotal = Math.round(sys.costPerTherm * therms);
+                const isCredit = seasonTotal < 0;
+                const rowBg = sys.highlight 
+                    ? 'bg-emerald-50/60 dark:bg-emerald-950/20' 
+                    : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/30';
+
+                const formattedSeasonTotal = isCredit
+                    ? `<span class="text-emerald-600 dark:text-emerald-400 font-extrabold">${formatCurrency(Math.abs(seasonTotal), 0)} credit</span>`
+                    : formatCurrency(seasonTotal, 0);
+
+                return `
+                    <tr class="${rowBg} transition-colors">
+                        <td class="py-4 px-6">
+                            <div class="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                                ${sys.name}
+                                ${sys.highlight ? '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>' : ''}
+                            </div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400">${sys.subtitle}</div>
+                        </td>
+                        <td class="py-4 px-6 text-slate-600 dark:text-slate-300 font-medium">${sys.source}</td>
+                        <td class="py-4 px-6">
+                            <span class="font-semibold ${sys.highlight ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200'}">
+                                ${sys.efficiency}
+                            </span>
+                        </td>
+                        <td class="py-4 px-6 font-mono font-semibold text-slate-700 dark:text-slate-200">
+                            ${formatCurrency(sys.costPerTherm, 2)}
+                        </td>
+                        <td class="py-4 px-6 font-mono font-bold text-base ${sys.highlight ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}">
+                            ${formattedSeasonTotal}
+                        </td>
+                        <td class="py-4 px-6 text-xs text-slate-500 dark:text-slate-400 max-w-xs">
+                            ${sys.tradeoff}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Render either the Winter Heating Schematic, Summer Outdoor Condenser, or Summer Swimming Pool Dump
+        function renderSchematic(season, summerSink = 'outdoor', withDryer = false) {
+            const wrapper = document.getElementById('schematicSvgWrapper');
+            const walkthroughContainer = document.getElementById('walkthroughContainer');
+            const steps = [...getActiveData().walkthrough];
+
+            if (withDryer) {
+                steps.push({
+                    num: 4,
+                    color: 'text-amber-600 dark:text-amber-400',
+                    bg: 'bg-amber-500/15',
+                    title: 'Hybrid Tank-Buffered Dryer Loop',
+                    desc: 'An exhaust water jacket superheats your hot water tank to 145–155°F (acting as a thermal battery). Whenever you do laundry—even with the engine off—a circulator pump feeds a safe hydronic air coil in your dryer intake.'
+                });
+                walkthroughContainer.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900';
+            } else {
+                walkthroughContainer.className = 'grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900';
+            }
+
+            walkthroughContainer.innerHTML = steps.map(step => `
+                <div class="p-5 space-y-1.5">
+                    <div class="flex items-center gap-2 ${step.color} font-bold text-sm">
+                        <span class="w-5 h-5 rounded-full ${step.bg} flex items-center justify-center text-xs">${step.num}</span>
+                        ${step.title}
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        ${step.desc}
+                    </p>
+                </div>
+            `).join('');
+
+            // Reusable SVG overlay block for the Hybrid Exhaust-Boosted Tank + Clothes Dryer Loop
+            const dryerSvgBanner = withDryer ? `
+                <!-- HYBRID EXHAUST-BOOSTED TANK + CLOTHES DRYER LOOP MODULE -->
+                <g>
+                    <rect x="248" y="452" width="696" height="86" rx="14" fill="#fffbeb" stroke="#f59e0b" stroke-width="2" class="dark:fill-amber-950/40 dark:stroke-amber-600" />
+                    <rect x="266" y="464" width="225" height="62" rx="10" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5" class="dark:fill-slate-900 dark:stroke-amber-800" />
+                    <text x="378" y="482" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b45309" class="dark:fill-amber-400">HYBRID TANK BATTERY (145–155°F)</text>
+                    <text x="378" y="497" text-anchor="middle" font-size="9.5" fill="#78350f" class="dark:fill-amber-200">Boosted by Exhaust Water Jacket</text>
+                    <text x="378" y="511" text-anchor="middle" font-size="9" fill="#059669" font-weight="600">Works Anytime (Even When Engine Is Off)</text>
+
+                    <!-- Supply & Return Hydronic Pipes to Clothes Dryer -->
+                    <path d="M 491 482 H 558" stroke="#ef4444" stroke-width="3.5" class="animate-flow" marker-end="url(#arrow-red)" />
+                    <text x="524" y="474" text-anchor="middle" font-size="9" font-weight="700" fill="#dc2626">150°F Supply</text>
+                    <path d="M 558 508 H 496" stroke="#3b82f6" stroke-width="2.5" stroke-dasharray="4 3" />
+                    <text x="524" y="522" text-anchor="middle" font-size="9" font-weight="600" fill="#2563eb">Cool Return</text>
+
+                    <!-- Clothes Dryer Unit -->
+                    <rect x="564" y="464" width="364" height="62" rx="10" fill="#ffffff" stroke="#f59e0b" stroke-width="2" class="dark:fill-slate-900 dark:stroke-amber-500" />
+                    <text x="746" y="482" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b" class="dark:fill-white">4. Hybrid Hydronic Dryer (Air-to-Water Coil)</text>
+                    <text x="746" y="497" text-anchor="middle" font-size="9.5" fill="#475569" class="dark:fill-slate-300">Fast 150°F water coil heat • Zero exhaust-to-lint fire/CO risk</text>
+                    <text x="746" y="511" text-anchor="middle" font-size="9.5" font-weight="700" fill="#059669" class="dark:fill-emerald-400">Saves ~${currentSeason === 'winter' ? '$0.25' : '$0.42'}/therm in laundry electricity</text>
+                </g>
+            ` : '';
+
+            const svgHeight = withDryer ? 554 : 455;
+
+            if (season === 'winter') {
+                wrapper.innerHTML = `
+                    <svg viewBox="0 0 960 ${svgHeight}" class="w-full h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+                        </defs>
+
+                        <!-- ZONE 1: OUTDOOR ENVIRONMENT -->
+                        <rect x="16" y="20" width="185" height="410" rx="16" fill="#eff6ff" stroke="#bfdbfe" stroke-width="2" class="dark:fill-slate-900/90 dark:stroke-slate-700" />
+                        <text x="108" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8" class="dark:fill-blue-400" letter-spacing="0.06em">OUTSIDE AIR</text>
+                        <text x="108" y="66" text-anchor="middle" font-size="11" fill="#64748b">Ambient Heat Source</text>
+
+                        <!-- Outdoor Evaporator Coil -->
+                        <rect x="36" y="95" width="145" height="100" rx="12" fill="#ffffff" stroke="#3b82f6" stroke-width="2" class="dark:fill-slate-800" />
+                        <text x="108" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b" class="dark:fill-white">Outdoor Coil</text>
+                        <text x="108" y="136" text-anchor="middle" font-size="10" fill="#64748b">(Evaporator)</text>
+                        <path d="M 55 152 H 160 M 55 162 H 160 M 55 172 H 160 M 55 182 H 160" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round" />
+                        <text x="108" y="214" text-anchor="middle" font-size="11" font-weight="600" fill="#2563eb" class="dark:fill-blue-400">+ Free Ambient Heat</text>
+
+                        <!-- Safe Cooled Exhaust Exit Outside -->
+                        <rect x="36" y="325" width="145" height="72" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" class="dark:fill-slate-800/70 dark:stroke-slate-600" />
+                        <text x="108" y="352" text-anchor="middle" font-size="11" font-weight="700" fill="#475569" class="dark:fill-slate-300">Cooled Exhaust Vent</text>
+                        <text x="108" y="368" text-anchor="middle" font-size="10" fill="#64748b">~95°F (Heat Stripped)</text>
+                        <text x="108" y="383" text-anchor="middle" font-size="10" fill="#64748b">Safely Vented Outdoors</text>
+
+                        <!-- INSULATED HOUSE WALL DIVIDER -->
+                        <rect x="215" y="12" width="14" height="426" rx="7" fill="#cbd5e1" class="dark:fill-slate-700" />
+                        <text x="222" y="225" text-anchor="middle" font-size="10" font-weight="700" fill="#475569" class="dark:fill-slate-300" transform="rotate(-90 222 225)" letter-spacing="0.12em">INSULATED HOUSE ENVELOPE</text>
+
+                        <!-- ZONE 2: INDOOR MECHANICAL & LIVING SPACE -->
+                        <rect x="243" y="20" width="701" height="410" rx="16" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="2" class="dark:fill-slate-900/60 dark:stroke-emerald-900/60" />
+                        <text x="593" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d" class="dark:fill-emerald-400" letter-spacing="0.06em">INSIDE HOUSE — TOTAL HEAT CAPTURE ZONE (~145% EFFECTIVE EFFICIENCY)</text>
+
+                        <!-- Natural Gas Fuel Line Input -->
+                        <rect x="262" y="218" width="110" height="44" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" class="dark:fill-amber-950/50 dark:stroke-amber-600" />
+                        <text x="317" y="237" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309" class="dark:fill-amber-400">Natural Gas Line</text>
+                        <text x="317" y="252" text-anchor="middle" font-size="10" fill="#92400e" class="dark:fill-amber-300">100% Fuel Input</text>
+                        <path d="M 372 240 H 404" stroke="#f59e0b" stroke-width="3" marker-end="url(#arrow-orange)" />
+
+                        <!-- NATURAL GAS ENGINE -->
+                        <rect x="410" y="192" width="155" height="96" rx="14" fill="#1e293b" stroke="#475569" stroke-width="2" />
+                        <text x="487" y="218" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Natural Gas Engine</text>
+                        <text x="487" y="235" text-anchor="middle" font-size="10" fill="#34d399">Shaft: HP + Blower Fan</text>
+                        <text x="487" y="250" text-anchor="middle" font-size="10" fill="#fca5a5">70–75% Engine Heat</text>
+                        <rect x="430" y="262" width="114" height="16" rx="4" fill="#334155" />
+                        <text x="487" y="273" text-anchor="middle" font-size="9" font-weight="600" fill="#34d399">ZERO GRID ELECTRICITY</text>
+
+                        <!-- PATHWAY 1: HEAT PUMP LOOP + BLOWER DRIVE -->
+                        <g id="flow-heatpump" class="flow-group">
+                            <line x1="487" y1="192" x2="487" y2="148" stroke="#10b981" stroke-width="5" />
+                            <text x="552" y="174" font-size="10" font-weight="700" fill="#059669" class="dark:fill-emerald-400">Belt Drive: HP + Blower</text>
+                            <!-- Secondary Belt Drive to House Duct Blower Fan -->
+                            <path d="M 487 166 H 750 V 118 H 764" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#arrow-red)" />
+                            <rect x="410" y="76" width="235" height="70" rx="12" fill="#ffffff" stroke="#3b82f6" stroke-width="2" class="dark:fill-slate-800" />
+                            <text x="527" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b" class="dark:fill-white">1. Heat Pump Compressor & Condenser</text>
+                            <text x="527" y="117" text-anchor="middle" font-size="10" fill="#475569" class="dark:fill-slate-300">Pumps outdoor heat indoors (COP ~2.5–3.0)</text>
+                            <text x="527" y="133" text-anchor="middle" font-size="10" font-weight="600" fill="#2563eb" class="dark:fill-blue-400">Yields ~75 units of heat per 100 units gas</text>
+                            <path d="M 181 125 H 404" stroke="#3b82f6" stroke-width="3" class="animate-flow" marker-end="url(#arrow-blue)" />
+                            <text x="315" y="116" text-anchor="middle" font-size="10" font-weight="600" fill="#2563eb" class="dark:fill-blue-400">Warm Refrigerant</text>
+                            <path d="M 410 140 H 187" stroke="#93c5fd" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arrow-blue)" />
+                            <path d="M 645 111 H 736" stroke="#ef4444" stroke-width="3.5" class="animate-flow" marker-end="url(#arrow-red)" />
+                        </g>
+
+                        <!-- PATHWAY 2: ENGINE RADIATOR LOOP -->
+                        <g id="flow-radiator" class="flow-group">
+                            <path d="M 565 222 H 605" stroke="#f97316" stroke-width="3.5" class="animate-flow" marker-end="url(#arrow-orange)" />
+                            <path d="M 605 256 H 571" stroke="#fb923c" stroke-width="2" stroke-dasharray="3 3" marker-end="url(#arrow-orange)" />
+                            <rect x="610" y="192" width="125" height="96" rx="12" fill="#ffffff" stroke="#f97316" stroke-width="2" class="dark:fill-slate-800" />
+                            <text x="672" y="215" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b" class="dark:fill-white">2. Engine Radiator</text>
+                            <text x="672" y="230" text-anchor="middle" font-size="9.5" fill="#64748b">Liquid Coolant Loop</text>
+                            <path d="M 632 242 V 274 M 644 242 V 274 M 656 242 V 274 M 668 242 V 274 M 680 242 V 274 M 692 242 V 274 M 704 242 V 274 M 714 242 V 274" stroke="#f97316" stroke-width="2.5" stroke-linecap="round" />
+                            <path d="M 735 240 H 762" stroke="#ef4444" stroke-width="3.5" class="animate-flow" marker-end="url(#arrow-red)" />
+                        </g>
+
+                        <!-- PATHWAY 3: CORRUGATED EXHAUST VENT -->
+                        <g id="flow-exhaust" class="flow-group">
+                            <path d="M 487 288 V 330 H 510" stroke="#ef4444" stroke-width="4" class="animate-flow" marker-end="url(#arrow-red)" />
+                            <text x="430" y="316" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626" class="dark:fill-red-400">Hot Exhaust (~900°F)</text>
+                            <rect x="515" y="312" width="220" height="96" rx="12" fill="#ffffff" stroke="#ef4444" stroke-width="2" class="dark:fill-slate-800" />
+                            <text x="625" y="333" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b" class="dark:fill-white">3. Corrugated Exhaust Vent</text>
+                            <text x="625" y="347" text-anchor="middle" font-size="9.5" fill="#64748b">High-Surface-Area Air-to-Air Exchanger</text>
+                            <path d="M 530 374 Q 538 358, 546 374 T 562 374 T 578 374 T 594 374 T 610 374 T 626 374 T 642 374 T 658 374 T 674 374 T 690 374 T 706 374 T 720 374" fill="none" stroke="#ef4444" stroke-width="4" stroke-linecap="round" />
+                            <text x="625" y="398" text-anchor="middle" font-size="9.5" font-weight="600" fill="#dc2626" class="dark:fill-red-400">Blower pulls heat off corrugated ridges</text>
+                            <path d="M 515 382 H 187" stroke="#64748b" stroke-width="3" class="animate-flow-slow" marker-end="url(#arrow-slate)" />
+                            <text x="345" y="374" text-anchor="middle" font-size="10" font-weight="600" fill="#475569" class="dark:fill-slate-400">Sealed Cooled Exhaust Pipe</text>
+                            <path d="M 735 360 H 762" stroke="#ef4444" stroke-width="3.5" class="animate-flow" marker-end="url(#arrow-red)" />
+                        </g>
+
+                        <!-- HOUSE AIR DISTRIBUTION DUCT -->
+                        <rect x="768" y="76" width="158" height="332" rx="14" fill="#fef2f2" stroke="#ef4444" stroke-width="2" class="dark:fill-red-950/30 dark:stroke-red-800" />
+                        <text x="847" y="102" text-anchor="middle" font-size="13" font-weight="800" fill="#b91c1c" class="dark:fill-red-400">HOUSE DUCTS</text>
+                        <text x="847" y="119" text-anchor="middle" font-size="10" font-weight="700" fill="#059669" class="dark:fill-emerald-400">⚙ Engine-Driven Blower</text>
+                        <text x="847" y="133" text-anchor="middle" font-size="9" fill="#64748b">(Saves ~$0.06/thm electric)</text>
+
+                        <rect x="782" y="145" width="130" height="58" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5" class="dark:fill-slate-900 dark:stroke-red-900" />
+                        <text x="847" y="166" text-anchor="middle" font-size="10" font-weight="700" fill="#2563eb" class="dark:fill-blue-400">Heat Pump Output</text>
+                        <text x="847" y="182" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b" class="dark:fill-white">~75 Units Heat</text>
+                        <text x="847" y="195" text-anchor="middle" font-size="9" fill="#64748b">(From outdoor air)</text>
+
+                        <rect x="782" y="216" width="130" height="58" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5" class="dark:fill-slate-900 dark:stroke-red-900" />
+                        <text x="847" y="237" text-anchor="middle" font-size="10" font-weight="700" fill="#ea580c" class="dark:fill-orange-400">Radiator Recovery</text>
+                        <text x="847" y="253" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b" class="dark:fill-white">~40 Units Heat</text>
+                        <text x="847" y="266" text-anchor="middle" font-size="9" fill="#64748b">(Engine block cooling)</text>
+
+                        <rect x="782" y="287" width="130" height="58" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5" class="dark:fill-slate-900 dark:stroke-red-900" />
+                        <text x="847" y="308" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626" class="dark:fill-red-400">Exhaust Recovery</text>
+                        <text x="847" y="324" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b" class="dark:fill-white">~30 Units Heat</text>
+                        <text x="847" y="337" text-anchor="middle" font-size="9" fill="#64748b">(Corrugated vent)</text>
+
+                        <rect x="782" y="356" width="130" height="40" rx="8" fill="#10b981" />
+                        <text x="847" y="374" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">TOTAL INDOOR HEAT</text>
+                        <text x="847" y="389" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">~145 Units / 100 Gas</text>
+                        ${dryerSvgBanner}
+                    </svg>
+                `;
+            } else if (summerSink === 'pool') {
+                // SUMMER COOLING + SWIMMING POOL CONDENSER DUMP + DHW RECOVERY SVG SCHEMATIC
+                wrapper.innerHTML = `
+                    <svg viewBox="0 0 960 ${svgHeight}" class="w-full h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+                            <style>
+                                @keyframes flowDash { to { stroke-dashoffset: -24; } }
+                                .animate-flow { stroke-dasharray: 8 4; animation: flowDash 1s linear infinite; }
+                                .animate-flow-slow { stroke-dasharray: 10 6; animation: flowDash 1.6s linear infinite; }
+                                .flow-group { transition: opacity 0.3s ease; }
+                            </style>
+                            <marker id="arrow-sky" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+                            </marker>
+                            <marker id="arrow-cyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891b2" />
+                            </marker>
+                            <marker id="arrow-orange" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f97316" />
+                            </marker>
+                            <marker id="arrow-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+                            </marker>
+                            <marker id="arrow-slate" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+                            </marker>
+                        </defs>
+
+                        <!-- ZONE 1: OUTDOOR SWIMMING POOL & EXHAUST EXIT (Left) -->
+                        <rect x="16" y="20" width="190" height="415" rx="16" fill="#ecfeff" stroke="#a5f3fc" stroke-width="2" class="dark:fill-slate-900/90 dark:stroke-cyan-900/80" />
+                        <text x="111" y="46" text-anchor="middle" font-size="12" font-weight="800" fill="#0e7490" class="dark:fill-cyan-400" letter-spacing="0.06em">SWIMMING POOL</text>
+                        <text x="111" y="62" text-anchor="middle" font-size="10.5" fill="#0891b2" class="dark:fill-cyan-300">Primary Thermal Heat Sink</text>
+
+                        <!-- Swimming Pool Basin & Titanium Heat Exchanger -->
+                        <rect x="30" y="76" width="162" height="196" rx="14" fill="#cffafe" stroke="#06b6d4" stroke-width="2" class="dark:fill-cyan-950/60 dark:stroke-cyan-600" />
+                        <text x="111" y="98" text-anchor="middle" font-size="11.5" font-weight="800" fill="#155e75" class="dark:fill-cyan-200">Titanium Pool Coil</text>
+                        <text x="111" y="113" text-anchor="middle" font-size="9.5" fill="#0e7490" class="dark:fill-cyan-300">78–84°F Water Loop</text>
+                        <!-- Wavy water ripples -->
+                        <path d="M 46 130 Q 62 122, 78 130 T 110 130 T 142 130 T 174 130" fill="none" stroke="#0891b2" stroke-width="2.5" stroke-linecap="round" />
+                        <path d="M 46 144 Q 62 136, 78 144 T 110 144 T 142 144 T 174 144" fill="none" stroke="#06b6d4" stroke-width="2" stroke-linecap="round" />
+
+                        <rect x="40" y="158" width="142" height="46" rx="8" fill="#ffffff" stroke="#67e8f9" stroke-width="1.5" class="dark:fill-slate-900 dark:stroke-cyan-800" />
+                        <text x="111" y="177" text-anchor="middle" font-size="10" font-weight="700" fill="#0e7490" class="dark:fill-cyan-300">AC Heat + Tank Overflow</text>
+                        <text x="111" y="193" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b" class="dark:fill-white">+145 Units Pool Heat</text>
+
+                        <rect x="40" y="212" width="142" height="48" rx="8" fill="#0891b2" />
+                        <text x="111" y="231" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">POOL HEATER SAVINGS</text>
+                        <text x="111" y="247" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">Saves ~$1.24 / Therm</text>
+
+                        <!-- Cooled Exhaust Exit Outside -->
+                        <rect x="34" y="302" width="154" height="96" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" class="dark:fill-slate-800/70 dark:stroke-slate-600" />
+                        <text x="111" y="332" text-anchor="middle" font-size="11" font-weight="700" fill="#475569" class="dark:fill-slate-300">Cooled Exhaust Vent</text>
+                        <text x="111" y="349" text-anchor="middle" font-size="9.5" fill="#64748b">~105°F (Heat transferred</text>
+                        <text x="111" y="363" text-anchor="middle" font-size="9.5" fill="#64748b">to water tank & pool)</text>
+
+                        <!-- INSULATED HOUSE WALL DIVIDER -->
+                        <rect x="220" y="12" width="14" height="431" rx="7" fill="#cbd5e1" class="dark:fill-slate-700" />
+                        <text x="227" y="227" text-anchor="middle" font-size="10" font-weight="700" fill="#475569" class="dark:fill-slate-300" transform="rotate(-90 227 227)" letter-spacing="0.12em">INSULATED HOUSE ENVELOPE</text>
+
+                        <!-- ZONE 2: INDOOR MECHANICAL & COOLED SPACE (Right) -->
+                        <rect x="248" y="20" width="696" height="415" rx="16" fill="#f0f9ff" stroke="#bae6fd" stroke-width="2" class="dark:fill-slate-900/60 dark:stroke-sky-900/60" />
+                        <text x="596" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#0e7490" class="dark:fill-cyan-400" letter-spacing="0.06em">INSIDE HOUSE — AC + DHW TANK + SWIMMING POOL RECOVERY (295% COMBINED)</text>
+
+                        <!-- Natural Gas Fuel Line Input -->
+                        <rect x="266" y="224" width="108" height="44" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" class="dark:fill-amber-950/50 dark:stroke-amber-600" />
+                        <text x="320" y="243" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309" class="dark:fill-amber-400">Natural Gas Line</text>
+                        <text x="320" y="258" text-anchor="middle" font-size="10" fill="#92400e" class="dark:fill-amber-300">100% Fuel Input</text>
+                        <path d="M 374 246 H 404" stroke="#f59e0b" stroke-width="3" marker-end="url(#arrow-orange)" />
+
+                        <!-- NATURAL GAS ENGINE -->
+                        <rect x="410" y="198" width="152" height="96" rx="14" fill="#1e293b" stroke="#475569" stroke-width="2" />
+                        <text x="486" y="224" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Natural Gas Engine</text>
+                        <text x="486" y="241" text-anchor="middle" font-size="10" fill="#38bdf8">Shaft: AC + Blower Fan</text>
+                        <text x="486" y="256" text-anchor="middle" font-size="10" fill="#fdba74">72% Heat → DHW / Pool</text>
+                        <rect x="428" y="268" width="116" height="16" rx="4" fill="#334155" />
+                        <text x="486" y="279" text-anchor="middle" font-size="9" font-weight="600" fill="#34d399">ZERO GRID ELECTRICITY</text>
+
+                        <!-- PATHWAY 1: REVERSED HEAT PUMP (POOL CONDENSER MODE) + BLOWER DRIVE -->
+                        <g id="flow-heatpump" class="flow-group">
+                            <line x1="486" y1="198" x2="486" y2="152" stroke="#0891b2" stroke-width="5" />
+                            <text x="552" y="178" font-size="10" font-weight="700" fill="#0891b2" class="dark:fill-cyan-400">Belt Drive: AC + Blower</text>
+                            <!-- Belt Drive line to House Air Duct Blower -->
+                            <path d="M 486 168 H 736 V 92 H 748" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#arrow-sky)" />
+
+                            <!-- Reversed Compressor & Pool Condenser Loop -->
+                            <rect x="410" y="76" width="248" height="74" rx="12" fill="#ffffff" stroke="#0891b2" stroke-width="2" class="dark:fill-slate-800" />
+                            <text x="534" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b" class="dark:fill-white">1. Water-Cooled AC + Evaporator</text>
+                            <text x="534" y="117" text-anchor="middle" font-size="10" fill="#475569" class="dark:fill-slate-300">80°F pool sink boosts COP to ~4.4</text>
+                            <text x="534" y="133" text-anchor="middle" font-size="10" font-weight="600" fill="#0891b2" class="dark:fill-cyan-400">Removes ~125 units house heat → Pool</text>
+
+                            <!-- Hot Refrigerant dumping indoor heat directly into Swimming Pool Coil -->
+                            <path d="M 410 112 H 198" stroke="#ef4444" stroke-width="3.5" class="animate-flow" marker-end="url(#arrow-red)" />
+                            <text x="318" y="103" text-anchor="middle" font-size="10" font-weight="700" fill="#dc2626" class="dark:fill-red-400">House Heat → Pool Coil</text>
+
+                            <!-- Cool 80F Return Loop from Pool -->
+                            <path d="M 192 132 H 404" stroke="#06b6d4" stroke-width="2.5" stroke-dasharray="4 4" marker-end="url(#arrow-cyan)" />
+
+                            <!-- Cold Air Supply to House Ducts -->
+                            <path d="M 658 113 H 746" stroke="#0284c7" stroke-width="4" class="animate-flow" marker-end="url(#arrow-sky)" />
+                        </g>
+
+                        <!-- PATHWAY 2: RADIATOR TO HOT WATER TANK + POOL OVERFLOW -->
+                        <g id="flow-radiator" class="flow-group">
+                            <rect x="582" y="206" width="142" height="78" rx="12" fill="#ffffff" stroke="#f97316" stroke-width="2" class="dark:fill-slate-800" />
+                            <text x="653" y="229" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b" class="dark:fill-white">2. Coolant Heat Exch.</text>
+                            <text x="653" y="245" text-anchor="middle" font-size="9.5" fill="#ea580c" font-weight="600">DHW + Pool Diverter</text>
+                            <text x="653" y="261" text-anchor="middle" font-size="9" fill="#64748b">+38 Units → Tank / Pool</text>
+
+                            <path d="M 562 245 H 577" stroke="#f97316" stroke-width="3" />
+                            <path d="M 724 245 H 746" stroke="#f97316" stroke-width="3.5" class="animate-flow" marker-end="url(#arrow-orange)" />
+                            <!-- Overflow line from DHW/Radiator loop to Pool when tank hits 140F -->
+                            <path d="M 653 206 V 188 H 198" fill="none" stroke="#f97316" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-orange)" />
+                            <text x="322" y="182" text-anchor="middle" font-size="9" font-weight="600" fill="#ea580c" class="dark:fill-orange-400">Tank &gt;140°F Overflow → Pool</text>
+                        </g>
+
+                        <!-- PATHWAY 3: EXHAUST TO HOT WATER TANK -->
+                        <g id="flow-exhaust" class="flow-group">
+                            <path d="M 486 294 V 356 H 510" stroke="#ef4444" stroke-width="4" class="animate-flow" marker-end="url(#arrow-red)" />
+                            <rect x="515" y="316" width="209" height="82" rx="12" fill="#ffffff" stroke="#ef4444" stroke-width="2" class="dark:fill-slate-800" />
+                            <text x="619" y="338" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b" class="dark:fill-white">3. Exhaust Water Jacket</text>
+                            <text x="619" y="354" text-anchor="middle" font-size="9.5" fill="#64748b">Captures flue heat into water loop</text>
+                            <text x="619" y="370" text-anchor="middle" font-size="9.5" font-weight="600" fill="#dc2626" class="dark:fill-red-400">+27 Units → DHW / Pool</text>
+
+                            <!-- Heat delivery into Hot Water Tank -->
+                            <path d="M 724 356 H 746" stroke="#ef4444" stroke-width="3.5" class="animate-flow" marker-end="url(#arrow-red)" />
+
+                            <!-- Cooled exhaust exiting left outdoors -->
+                            <path d="M 515 382 H 194" stroke="#64748b" stroke-width="3" class="animate-flow-slow" marker-end="url(#arrow-slate)" />
+                            <text x="348" y="374" text-anchor="middle" font-size="10" font-weight="600" fill="#475569" class="dark:fill-slate-400">Cooled Exhaust Pipe</text>
+                        </g>
+
+                        <!-- RIGHT SIDE OUTPUTS: HOUSE AIR DUCTS (TOP) + HOT WATER TANK (BOTTOM) -->
+                        <rect x="752" y="72" width="176" height="106" rx="14" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" class="dark:fill-sky-950/40 dark:stroke-sky-800" />
+                        <text x="840" y="94" text-anchor="middle" font-size="12" font-weight="800" fill="#0369a1" class="dark:fill-sky-400">HOUSE AIR DUCTS</text>
+                        <text x="840" y="109" text-anchor="middle" font-size="9.5" font-weight="700" fill="#059669" class="dark:fill-emerald-400">⚙ Engine-Driven Blower Fan</text>
+                        <text x="840" y="124" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1e293b" class="dark:fill-white">-125 Units Heat Removed</text>
+                        <rect x="772" y="136" width="136" height="28" rx="6" fill="#0284c7" />
+                        <text x="840" y="154" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">AC + Blower = 0 kWh Grid</text>
+
+                        <!-- Domestic Hot Water Tank (Bottom Right) -->
+                        <rect x="752" y="194" width="176" height="222" rx="16" fill="#fff1f2" stroke="#f97316" stroke-width="2" class="dark:fill-orange-950/30 dark:stroke-orange-700" />
+                        <text x="840" y="218" text-anchor="middle" font-size="12" font-weight="800" fill="#c2410c" class="dark:fill-orange-400">HOT WATER TANK</text>
+                        <text x="840" y="234" text-anchor="middle" font-size="10" font-weight="600" fill="#7c2d12" class="dark:fill-orange-300">100% Free DHW + Overflow</text>
+
+                        <rect x="768" y="246" width="144" height="44" rx="8" fill="#ffffff" stroke="#fed7aa" stroke-width="1.5" class="dark:fill-slate-900 dark:stroke-orange-900" />
+                        <text x="840" y="264" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ea580c" class="dark:fill-orange-400">DHW + Pool Credits</text>
+                        <text x="840" y="280" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b" class="dark:fill-white">Saves $2.40 / Therm</text>
+
+                        <rect x="768" y="300" width="144" height="44" rx="8" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.5" class="dark:fill-slate-900 dark:stroke-emerald-900" />
+                        <text x="840" y="318" text-anchor="middle" font-size="9.5" font-weight="700" fill="#059669" class="dark:fill-emerald-400">Gross Gas Fuel Burn</text>
+                        <text x="840" y="334" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1e293b" class="dark:fill-white">Only ~$0.48 / Therm</text>
+
+                        <rect x="768" y="356" width="144" height="46" rx="8" fill="#10b981" />
+                        <text x="840" y="375" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">NET OPERATING RESULT</text>
+                        <text x="840" y="391" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">${withDryer ? '-$2.34' : '-$1.92'} / Therm Saved</text>
+                        ${dryerSvgBanner}
+                    </svg>
+                `;
+            } else {
+                // SUMMER COOLING + DOMESTIC HOT WATER TANK RECOVERY (OUTDOOR CONDENSER) SVG SCHEMATIC
+                wrapper.innerHTML = `
+                    <svg viewBox="0 0 960 ${svgHeight}" class="w-full h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+                            <style>
+                                @keyframes flowDash { to { stroke-dashoffset: -24; } }
+                                .animate-flow { stroke-dasharray: 8 4; animation: flowDash 1s linear infinite; }
+                                .animate-flow-slow { stroke-dasharray: 10 6; animation: flowDash 1.6s linear infinite; }
+                                .flow-group { transition: opacity 0.3s ease; }
+                            </style>
+                            <marker id="arrow-sky" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+                            </marker>
+                            <marker id="arrow-orange" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f97316" />
+                            </marker>
+                            <marker id="arrow-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+                            </marker>
+                            <marker id="arrow-slate" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+                            </marker>
+                        </defs>
+
+                        <!-- ZONE 1: OUTDOOR HEAT REJECTION ZONE (Left) -->
+                        <rect x="16" y="20" width="190" height="415" rx="16" fill="#fff7ed" stroke="#fed7aa" stroke-width="2" class="dark:fill-slate-900/90 dark:stroke-slate-700" />
+                        <text x="111" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="#c2410c" class="dark:fill-orange-400" letter-spacing="0.06em">OUTSIDE AIR</text>
+                        <text x="111" y="66" text-anchor="middle" font-size="11" fill="#64748b">Condenser & Exhaust</text>
+
+                        <!-- Outdoor Condenser Coil (Dumping Indoor House Heat Outside) -->
+                        <rect x="34" y="88" width="154" height="96" rx="12" fill="#ffffff" stroke="#ef4444" stroke-width="2" class="dark:fill-slate-800" />
+                        <text x="111" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b" class="dark:fill-white">Outdoor Condenser</text>
+                        <text x="111" y="128" text-anchor="middle" font-size="10" fill="#dc2626" class="dark:fill-red-400">Rejects House Heat</text>
+                        <path d="M 55 144 H 167 M 55 154 H 167 M 55 164 H 167 M 55 174 H 167" stroke="#f87171" stroke-width="2.5" stroke-linecap="round" />
+
+                        <!-- Overflow Dump (Only when tank hits 140F) -->
+                        <rect x="34" y="206" width="154" height="78" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3" class="dark:fill-slate-800/50 dark:stroke-slate-700" />
+                        <text x="111" y="230" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">Tank Full Overflow</text>
+                        <text x="111" y="246" text-anchor="middle" font-size="9.5" fill="#94a3b8">Only active if water</text>
+                        <text x="111" y="260" text-anchor="middle" font-size="9.5" fill="#94a3b8">tank reaches 140°F</text>
+
+                        <!-- Cooled Exhaust Exit Outside -->
+                        <rect x="34" y="314" width="154" height="84" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" class="dark:fill-slate-800/70 dark:stroke-slate-600" />
+                        <text x="111" y="340" text-anchor="middle" font-size="11" font-weight="700" fill="#475569" class="dark:fill-slate-300">Cooled Exhaust Vent</text>
+                        <text x="111" y="356" text-anchor="middle" font-size="9.5" fill="#64748b">~105°F (Heat transferred</text>
+                        <text x="111" y="370" text-anchor="middle" font-size="9.5" fill="#64748b">to water heater)</text>
+
+                        <!-- INSULATED HOUSE WALL DIVIDER -->
+                        <rect x="220" y="12" width="14" height="431" rx="7" fill="#cbd5e1" class="dark:fill-slate-700" />
+                        <text x="227" y="227" text-anchor="middle" font-size="10" font-weight="700" fill="#475569" class="dark:fill-slate-300" transform="rotate(-90 227 227)" letter-spacing="0.12em">INSULATED HOUSE ENVELOPE</text>
+
+                        <!-- ZONE 2: INDOOR MECHANICAL & COOLED SPACE (Right) -->
+                        <rect x="248" y="20" width="696" height="415" rx="16" fill="#f0f9ff" stroke="#bae6fd" stroke-width="2" class="dark:fill-slate-900/60 dark:stroke-sky-900/60" />
+                        <text x="596" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1" class="dark:fill-sky-400" letter-spacing="0.06em">INSIDE HOUSE — REVERSED COOLING + HOT WATER TANK RECOVERY (170% COMBINED)</text>
+
+                        <!-- Natural Gas Fuel Line Input -->
+                        <rect x="266" y="224" width="108" height="44" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" class="dark:fill-amber-950/50 dark:stroke-amber-600" />
+                        <text x="320" y="243" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309" class="dark:fill-amber-400">Natural Gas Line</text>
+                        <text x="320" y="258" text-anchor="middle" font-size="10" fill="#92400e" class="dark:fill-amber-300">100% Fuel Input</text>
+                        <path d="M 374 246 H 404" stroke="#f59e0b" stroke-width="3" marker-end="url(#arrow-orange)" />
+
+                        <!-- NATURAL GAS ENGINE -->
+                        <rect x="410" y="198" width="152" height="96" rx="14" fill="#1e293b" stroke="#475569" stroke-width="2" />
+                        <text x="486" y="224" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Natural Gas Engine</text>
+                        <text x="486" y="241" text-anchor="middle" font-size="10" fill="#38bdf8">Shaft: AC + Blower Fan</text>
+                        <text x="486" y="256" text-anchor="middle" font-size="10" fill="#fdba74">72% Heat → Water Tank</text>
+                        <rect x="428" y="268" width="116" height="16" rx="4" fill="#334155" />
+                        <text x="486" y="279" text-anchor="middle" font-size="9" font-weight="600" fill="#34d399">ZERO GRID ELECTRICITY</text>
+
+                        <!-- PATHWAY 1: REVERSED HEAT PUMP (AC MODE) + BLOWER DRIVE -->
+                        <g id="flow-heatpump" class="flow-group">
+                            <line x1="486" y1="198" x2="486" y2="152" stroke="#0284c7" stroke-width="5" />
+                            <text x="552" y="178" font-size="10" font-weight="700" fill="#0284c7" class="dark:fill-sky-400">Belt Drive: AC + Blower</text>
+                            <!-- Belt Drive line to House Air Duct Blower -->
+                            <path d="M 486 168 H 736 V 92 H 748" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#arrow-sky)" />
+
+                            <!-- Reversed Compressor & Indoor Evaporator -->
+                            <rect x="410" y="76" width="248" height="74" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="2" class="dark:fill-slate-800" />
+                            <text x="534" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b" class="dark:fill-white">1. Reversed Valve + Indoor Evaporator</text>
+                            <text x="534" y="117" text-anchor="middle" font-size="10" fill="#475569" class="dark:fill-slate-300">Absorbs indoor heat & humidity (COP ~3.75)</text>
+                            <text x="534" y="133" text-anchor="middle" font-size="10" font-weight="600" fill="#0284c7" class="dark:fill-sky-400">Removes ~105 units heat per 100 units gas</text>
+
+                            <!-- Hot Refrigerant carrying indoor heat OUT to Outdoor Condenser -->
+                            <path d="M 410 116 H 194" stroke="#ef4444" stroke-width="3" class="animate-flow" marker-end="url(#arrow-red)" />
+                            <text x="318" y="107" text-anchor="middle" font-size="10" font-weight="600" fill="#dc2626" class="dark:fill-red-400">House Heat Pumped Out</text>
+
+                            <!-- Cooled Return Refrigerant -->
+                            <path d="M 188 134 H 404" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="4 4" marker-end="url(#arrow-sky)" />
+
+                            <!-- Cold Air Supply to House Ducts -->
+                            <path d="M 658 113 H 746" stroke="#0284c7" stroke-width="4" class="animate-flow" marker-end="url(#arrow-sky)" />
+                        </g>
+
+                        <!-- PATHWAY 2: RADIATOR TO HOT WATER TANK LOOP -->
+                        <g id="flow-radiator" class="flow-group">
+                            <rect x="582" y="206" width="142" height="78" rx="12" fill="#ffffff" stroke="#f97316" stroke-width="2" class="dark:fill-slate-800" />
+                            <text x="653" y="229" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b" class="dark:fill-white">2. Coolant Heat Exch.</text>
+                            <text x="653" y="245" text-anchor="middle" font-size="9.5" fill="#ea580c" font-weight="600">Double-Wall Coil</text>
+                            <text x="653" y="261" text-anchor="middle" font-size="9" fill="#64748b">+38 Units → Water Tank</text>
+
+                            <path d="M 562 245 H 577" stroke="#f97316" stroke-width="3" />
+                            <path d="M 724 245 H 746" stroke="#f97316" stroke-width="3.5" class="animate-flow" marker-end="url(#arrow-orange)" />
+                        </g>
+
+                        <!-- PATHWAY 3: EXHAUST TO HOT WATER TANK -->
+                        <g id="flow-exhaust" class="flow-group">
+                            <path d="M 486 294 V 356 H 510" stroke="#ef4444" stroke-width="4" class="animate-flow" marker-end="url(#arrow-red)" />
+                            <rect x="515" y="316" width="209" height="82" rx="12" fill="#ffffff" stroke="#ef4444" stroke-width="2" class="dark:fill-slate-800" />
+                            <text x="619" y="338" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b" class="dark:fill-white">3. Exhaust Water Jacket</text>
+                            <text x="619" y="354" text-anchor="middle" font-size="9.5" fill="#64748b">Captures flue heat into water loop</text>
+                            <text x="619" y="370" text-anchor="middle" font-size="9.5" font-weight="600" fill="#dc2626" class="dark:fill-red-400">+27 Units → Water Tank</text>
+
+                            <!-- Heat delivery into Hot Water Tank -->
+                            <path d="M 724 356 H 746" stroke="#ef4444" stroke-width="3.5" class="animate-flow" marker-end="url(#arrow-red)" />
+
+                            <!-- Cooled exhaust exiting left outdoors -->
+                            <path d="M 515 382 H 194" stroke="#64748b" stroke-width="3" class="animate-flow-slow" marker-end="url(#arrow-slate)" />
+                            <text x="348" y="374" text-anchor="middle" font-size="10" font-weight="600" fill="#475569" class="dark:fill-slate-400">Cooled Exhaust Pipe</text>
+                        </g>
+
+                        <!-- RIGHT SIDE OUTPUTS: HOUSE AIR DUCTS (TOP) + HOT WATER TANK (BOTTOM) -->
+                        <!-- House Air Ducts (Cooling) -->
+                        <rect x="752" y="72" width="176" height="106" rx="14" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" class="dark:fill-sky-950/40 dark:stroke-sky-800" />
+                        <text x="840" y="94" text-anchor="middle" font-size="12" font-weight="800" fill="#0369a1" class="dark:fill-sky-400">HOUSE AIR DUCTS</text>
+                        <text x="840" y="109" text-anchor="middle" font-size="9.5" font-weight="700" fill="#059669" class="dark:fill-emerald-400">⚙ Engine-Driven Blower Fan</text>
+                        <text x="840" y="124" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1e293b" class="dark:fill-white">-105 Units Heat Removed</text>
+                        <rect x="772" y="136" width="136" height="28" rx="6" fill="#0284c7" />
+                        <text x="840" y="154" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">AC + Blower = 0 kWh Grid</text>
+
+                        <!-- Domestic Hot Water Tank (Bottom Right) -->
+                        <rect x="752" y="194" width="176" height="222" rx="16" fill="#fff1f2" stroke="#f97316" stroke-width="2" class="dark:fill-orange-950/30 dark:stroke-orange-700" />
+                        <text x="840" y="218" text-anchor="middle" font-size="12" font-weight="800" fill="#c2410c" class="dark:fill-orange-400">HOT WATER TANK</text>
+                        <text x="840" y="234" text-anchor="middle" font-size="10" font-weight="600" fill="#7c2d12" class="dark:fill-orange-300">Free Summer DHW Heat</text>
+
+                        <rect x="768" y="246" width="144" height="44" rx="8" fill="#ffffff" stroke="#fed7aa" stroke-width="1.5" class="dark:fill-slate-900 dark:stroke-orange-900" />
+                        <text x="840" y="264" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ea580c" class="dark:fill-orange-400">Radiator + Exhaust</text>
+                        <text x="840" y="280" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b" class="dark:fill-white">+65 Units Hot Water</text>
+
+                        <rect x="768" y="300" width="144" height="44" rx="8" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.5" class="dark:fill-slate-900 dark:stroke-emerald-900" />
+                        <text x="840" y="318" text-anchor="middle" font-size="9.5" font-weight="700" fill="#059669" class="dark:fill-emerald-400">Utility Bill Credit</text>
+                        <text x="840" y="334" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1e293b" class="dark:fill-white">Saves ~$1.16 / Therm</text>
+
+                        <rect x="768" y="356" width="144" height="46" rx="8" fill="#10b981" />
+                        <text x="840" y="375" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">NET COOLING COST</text>
+                        <text x="840" y="391" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">~${withDryer ? '$0.14' : '$0.56'} / Therm</text>
+                        ${dryerSvgBanner}
+                    </svg>
+                `;
+            }
+        }
+
+        // Copy summary using document.execCommand('copy') for iframe compatibility
+        function copyTableSummary() {
+            const therms = document.getElementById('thermSlider').value;
+            const data = getActiveData();
+            const systems = getComputedSystems();
+            const lines = [
+                `Home ${data.seasonName}${dryerLoopEnabled ? ' + Hydronic Dryer' : ''} HVAC Cost Comparison (${therms} Therms):`,
+                ...systems.map(sys => {
+                    const total = Math.round(sys.costPerTherm * therms);
+                    const totalLabel = total < 0 ? `${formatCurrency(Math.abs(total), 0)} net credit` : `$${total.toLocaleString()}`;
+                    return `• ${sys.name}: ${formatCurrency(sys.costPerTherm, 2)}/therm | ${totalLabel}/${data.seasonName.toLowerCase()}`;
+                })
+            ];
+            
+            const textArea = document.createElement('textarea');
+            textArea.value = lines.join('\n');
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            
+            try {
+                document.execCommand('copy');
+                showToast('Comparison table copied to clipboard!');
+            } catch (err) {
+                showToast('Unable to copy automatically.');
+            }
+            
+            document.body.removeChild(textArea);
+        }
+
+        // Non-blocking toast notification
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Interactive path highlighting for the schematic diagram
+        function highlightPath(selectedPath) {
+            currentPathFilter = selectedPath;
+            const groups = {
+                heatpump: document.getElementById('flow-heatpump'),
+                radiator: document.getElementById('flow-radiator'),
+                exhaust: document.getElementById('flow-exhaust')
+            };
+
+            // Update button active styles
+            document.querySelectorAll('.path-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-path') === selectedPath;
+                if (isSelected) {
+                    btn.className = 'path-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition-all cursor-pointer';
+                } else {
+                    btn.className = 'path-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer';
+                }
+            });
+
+            // Dim non-selected pathways or show all
+            Object.entries(groups).forEach(([key, el]) => {
+                if (!el) return;
+                if (selectedPath === 'all' || selectedPath === key) {
+                    el.style.opacity = '1';
+                } else {
+                    el.style.opacity = '0.2';
+                }
+            });
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            setSeason('winter');
+            const slider = document.getElementById('thermSlider');
+            slider.addEventListener('input', (e) => {
+                renderComparison(parseInt(e.target.value, 10));
+            });
+        });
+    </script>
+</body>
+</html>
