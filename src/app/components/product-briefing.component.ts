@@ -101,12 +101,8 @@ import { IconComponent } from './icon.component';
               </div>
             </div>
             <div class="text-[11px] font-mono text-slate-400 tabular-nums">
-              Summer net/thm:
-              <span
-                [ngClass]="
-                  hvac.briefingSummerNetPerTherm() < 0 ? 'text-emerald-400' : 'text-sky-300'
-                "
-              >
+              Actual summer fuel/thm:
+              <span class="text-sky-300">
                 {{ hvac.formatCurrency(hvac.briefingSummerNetPerTherm(), 2) }}
               </span>
               · {{ hvac.activePreset()?.name ?? 'Custom' }} rates
@@ -182,7 +178,7 @@ import { IconComponent } from './icon.component';
                   <span class="text-right text-slate-700 dark:text-slate-200">{{ addon.keyComponent }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
-                  <span>Fuel credit</span>
+                  <span>Avoided sep. bill</span>
                   <span class="font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                     ~{{ hvac.formatCurrency(addon.annualCreditValue, 0) }}/yr
                   </span>
@@ -374,7 +370,7 @@ import { IconComponent } from './icon.component';
                 <th class="py-3.5 px-6">System Configuration</th>
                 <th class="py-3.5 px-6 text-right whitespace-nowrap">Useful Units / 100 Gas</th>
                 <th class="py-3.5 px-6 text-right whitespace-nowrap">Combined Efficiency</th>
-                <th class="py-3.5 px-6 text-right whitespace-nowrap">Summer Net / Therm</th>
+                <th class="py-3.5 px-6 text-right whitespace-nowrap">Actual Summer / Therm</th>
                 <th class="py-3.5 px-6">Waste Heat Status</th>
               </tr>
             </thead>

@@ -22,7 +22,8 @@ export type IconName =
   | 'eye'
   | 'eye-off'
   | 'map-pin'
-  | 'trending-up';
+  | 'trending-up'
+  | 'gauge';
 
 @Component({
   selector: 'app-icon',
@@ -149,6 +150,10 @@ export type IconName =
         @case ('trending-up') {
           <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
           <polyline points="16 7 22 7 22 13" />
+        }
+        @case ('gauge') {
+          <path d="m12 14 4-4" />
+          <path d="M3.34 19a10 10 0 1 1 17.32 0" />
         }
       }
     </svg>

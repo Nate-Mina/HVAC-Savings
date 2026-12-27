@@ -380,9 +380,9 @@ const PLOT_H = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
               {{ hvac.formatCurrency(s.points[hvac.selectedChartYear()].cumulative, 0) }}
             </div>
             <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-              {{ hvac.formatCurrency(s.upfrontCost, 0) }} cap ·
+              {{ hvac.formatCurrency(s.upfrontCost, 0) }} upfront ·
               {{ hvac.formatCurrency(s.annualFuel, 0) }}/yr fuel ·
-              {{ hvac.formatCurrency(s.annualMaintenance, 0) }}/yr svc
+              {{ hvac.formatCurrency(s.annualMaintenance, 0) }}/yr maint
             </div>
           </div>
         </div>

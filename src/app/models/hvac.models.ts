@@ -40,6 +40,8 @@ export interface ComputedHvacSystem {
   upfrontCost: number;
   annualMaintenance: number;
   tenYearTotal: number;
+  /** Seasonal cost difference compared to Gas-Engine CHP (sys.seasonTotal - chp.seasonTotal) */
+  costDeltaVsChp: number;
 }
 
 export interface WalkthroughStep {
@@ -213,3 +215,58 @@ export interface PaybackSummary {
   tenYearAdvantage: number;
   verdictNote: string;
 }
+
+export type EnginePresetMode = 'efficiency' | 'balanced' | 'longevity';
+
+export interface EngineBenchmark {
+  id: string;
+  label: string;
+  shortLabel: string;
+  displacementL: number;
+  typicalUse: string;
+  architecture: string;
+  verdictHint: string;
+}
+
+export interface EnginePoint {
+  displacementL: number;
+  displacementCuIn: number;
+  classLabel: string;
+  ratedKw: number;
+  ratedHp: number;
+  operatingRpm: number;
+  loadPct: number;
+  electricBackupPct: number;
+  brakeEffPct: number;
+  combinedEffPct: number;
+  effectiveLifeHours: number;
+  annualRunHours: number;
+  serviceYears: number;
+  engineCapex: number;
+  annualOverhaulReserve: number;
+  annualServiceCost: number;
+  efficiencyScore: number;
+  longevityScore: number;
+  compositeScore: number;
+  statusLabel: string;
+  statusTone: 'optimal' | 'good' | 'undersized' | 'oversized';
+}
+
+export interface EngineBenchmarkEvaluated extends EngineBenchmark {
+  point: EnginePoint;
+  isNearestOptimum: boolean;
+}
+
+export interface EngineOptimizationResult {
+  points: EnginePoint[];
+  optimum: EnginePoint;
+  peakEfficiency: EnginePoint;
+  peakLongevity: EnginePoint;
+  benchmarks: EngineBenchmarkEvaluated[];
+  homePeakKw: number;
+  annualHeatEqHours: number;
+  hasBufferSink: boolean;
+  recommendationHeadline: string;
+  recommendationReason: string;
+}
+

@@ -113,7 +113,7 @@ export class HeaderComponent {
     { label: 'Climate', sectionId: 'climate' },
     { label: 'Schematic', sectionId: 'schematic' },
     { label: 'Lifecycle', sectionId: 'lifecycle' },
-    { label: 'Comparison', sectionId: 'comparison' },
+    { label: 'Engine Size', sectionId: 'sizing' },
   ];
 
   switchTab(tab: AppTab): void {

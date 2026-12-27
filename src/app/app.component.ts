@@ -4,6 +4,7 @@ import { AuthGateComponent } from './components/auth-gate.component';
 import { ClimateZoneMapComponent } from './components/climate-zone-map.component';
 import { ComparisonTableComponent } from './components/comparison-table.component';
 import { ControlToolbarComponent } from './components/control-toolbar.component';
+import { EngineOptimizerComponent } from './components/engine-optimizer.component';
 import { FooterComponent } from './components/footer.component';
 import { HeaderComponent } from './components/header.component';
 import { HeroBannerComponent } from './components/hero-banner.component';
@@ -29,6 +30,7 @@ import { HvacCalculatorService } from './services/hvac-calculator.service';
     SummaryCardsComponent,
     SchematicDiagramComponent,
     LifecycleChartComponent,
+    EngineOptimizerComponent,
     ComparisonTableComponent,
     TradeoffsSectionComponent,
     ProductBriefingComponent,
@@ -56,6 +58,7 @@ import { HvacCalculatorService } from './services/hvac-calculator.service';
           <app-summary-cards></app-summary-cards>
           <app-schematic-diagram></app-schematic-diagram>
           <app-lifecycle-chart></app-lifecycle-chart>
+          <app-engine-optimizer></app-engine-optimizer>
           <app-comparison-table></app-comparison-table>
           <app-tradeoffs-section></app-tradeoffs-section>
         </div>

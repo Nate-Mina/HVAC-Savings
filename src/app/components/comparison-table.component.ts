@@ -48,6 +48,7 @@ import { IconComponent } from './icon.component';
               <th class="py-3.5 px-5 text-right whitespace-nowrap tabular-nums">
                 {{ hvac.activeDataset().seasonName }} ({{ hvac.therms() }} Thm)
               </th>
+              <th class="py-3.5 px-5 text-right whitespace-nowrap">vs. Gas-Engine</th>
               <th class="py-3.5 px-5 text-right whitespace-nowrap">Upfront</th>
               <th class="py-3.5 px-5 text-right whitespace-nowrap">Maint. / Yr</th>
               <th class="py-3.5 px-5 text-right whitespace-nowrap">10-Yr Total</th>
@@ -116,6 +117,33 @@ import { IconComponent } from './icon.component';
                 <ng-template #costCell>
                   {{ hvac.formatCurrency(sys.seasonTotal, 0) }}
                 </ng-template>
+              </td>
+
+              <td class="py-4 px-5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                <span
+                  *ngIf="sys.highlight"
+                  class="font-sans font-semibold text-emerald-700 dark:text-emerald-400"
+                >
+                  Baseline
+                </span>
+                <span
+                  *ngIf="!sys.highlight && sys.costDeltaVsChp > 0"
+                  class="font-semibold text-rose-700 dark:text-rose-400"
+                >
+                  +{{ hvac.formatCurrency(sys.costDeltaVsChp, 0) }} more
+                </span>
+                <span
+                  *ngIf="!sys.highlight && sys.costDeltaVsChp < 0"
+                  class="font-semibold text-sky-700 dark:text-sky-400"
+                >
+                  -{{ hvac.formatCurrency(-sys.costDeltaVsChp, 0) }} less
+                </span>
+                <span
+                  *ngIf="!sys.highlight && sys.costDeltaVsChp === 0"
+                  class="text-slate-500 dark:text-slate-400"
+                >
+                  $0
+                </span>
               </td>
 
               <td class="py-4 px-5 text-right font-mono text-xs text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">

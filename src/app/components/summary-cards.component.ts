@@ -69,6 +69,40 @@ import { HvacCalculatorService } from '../services/hvac-calculator.service';
               </span>
             </div>
 
+            <!-- Cost difference vs. Gas-Engine AC/CHP cycle -->
+            <div class="text-xs font-mono tabular-nums">
+              <span
+                *ngIf="sys.highlight"
+                class="font-sans font-medium text-emerald-700 dark:text-emerald-400"
+              >
+                Gas-Engine baseline cycle
+              </span>
+              <span
+                *ngIf="!sys.highlight && sys.costDeltaVsChp > 0"
+                class="font-semibold text-rose-700 dark:text-rose-400"
+              >
+                +{{ hvac.formatCurrency(sys.costDeltaVsChp, 0) }}
+                <span class="font-sans font-normal text-slate-500 dark:text-slate-400">
+                  more than Gas-Engine
+                </span>
+              </span>
+              <span
+                *ngIf="!sys.highlight && sys.costDeltaVsChp < 0"
+                class="font-semibold text-sky-700 dark:text-sky-400"
+              >
+                -{{ hvac.formatCurrency(-sys.costDeltaVsChp, 0) }}
+                <span class="font-sans font-normal text-slate-500 dark:text-slate-400">
+                  less than Gas-Engine
+                </span>
+              </span>
+              <span
+                *ngIf="!sys.highlight && sys.costDeltaVsChp === 0"
+                class="font-sans text-slate-500 dark:text-slate-400"
+              >
+                Same as Gas-Engine
+              </span>
+            </div>
+
             <!-- Proportional visual bar with zero-axis treatment for net credits -->
             <div class="space-y-1">
               <div
@@ -107,14 +141,54 @@ import { HvacCalculatorService } from '../services/hvac-calculator.service';
               </div>
             </div>
 
-            <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-              <span>Cap {{ hvac.formatCurrency(sys.upfrontCost, 0) }} · {{ hvac.formatCurrency(sys.annualMaintenance, 0) }}/yr</span>
-              <span class="font-semibold text-slate-700 dark:text-slate-200">
-                10yr {{ formatCompact(sys.tenYearTotal) }}
+            <div
+              class="pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[10.5px] font-mono text-slate-500 dark:text-slate-400 tabular-nums"
+            >
+              <span title="Estimated installed upfront hardware cost and annual maintenance">
+                Upfront {{ hvac.formatCurrency(sys.upfrontCost, 0) }} · Maint
+                {{ hvac.formatCurrency(sys.annualMaintenance, 0) }}/yr
+              </span>
+              <span
+                class="font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap"
+                title="10-year cumulative total: Upfront + 10 years of annual fuel + maintenance"
+              >
+                10-Yr {{ formatCompact(sys.tenYearTotal) }}
               </span>
             </div>
           </div>
         </article>
+      </div>
+
+      <!-- Key explaining lifecycle summary numbers -->
+      <div
+        aria-label="Summary card metrics key"
+        class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300"
+      >
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span class="font-semibold text-slate-900 dark:text-white">Card Key:</span>
+          <span>
+            <strong class="font-mono text-slate-800 dark:text-slate-100">Upfront</strong>
+            = Installed equipment &amp; add-ons
+          </span>
+          <span aria-hidden="true" class="text-slate-300 dark:text-slate-700 hidden sm:inline">·</span>
+          <span>
+            <strong class="font-mono text-slate-800 dark:text-slate-100">Maint</strong>
+            = Annual routine service ($/yr)
+          </span>
+          <span aria-hidden="true" class="text-slate-300 dark:text-slate-700 hidden sm:inline">·</span>
+          <span>
+            <strong class="font-mono text-slate-800 dark:text-slate-100">10-Yr</strong>
+            = Upfront + 10 yrs fuel &amp; maint.
+          </span>
+        </div>
+
+        <button
+          type="button"
+          (click)="hvac.navigateToSection('lifecycle')"
+          class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-auto"
+        >
+          Edit assumptions
+        </button>
       </div>
     </section>
   `,

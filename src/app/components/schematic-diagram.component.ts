@@ -298,11 +298,11 @@ interface PathButton {
               <text x="840" y="280" text-anchor="middle" font-size="10.5" font-weight="800" class="svg-text-primary">+65 Units Hot Water</text>
 
               <rect x="768" y="300" width="144" height="44" rx="8" class="svg-card" stroke="#86efac" stroke-width="1.2" />
-              <text x="840" y="318" text-anchor="middle" font-size="9.2" font-weight="700" class="svg-text-emerald">Utility Bill Credit</text>
-              <text x="840" y="334" text-anchor="middle" font-size="10.5" font-weight="800" class="svg-text-primary">Saves ~$1.16 / Therm</text>
+              <text x="840" y="318" text-anchor="middle" font-size="9.2" font-weight="700" class="svg-text-emerald">Avoided Sep. DHW</text>
+              <text x="840" y="334" text-anchor="middle" font-size="10.5" font-weight="800" class="svg-text-primary">~$1.16 / Thm Saved</text>
 
               <rect x="768" y="356" width="144" height="46" rx="8" fill="#059669" />
-              <text x="840" y="375" text-anchor="middle" font-size="9.2" font-weight="700" fill="#d1fae5">NET COOLING COST</text>
+              <text x="840" y="375" text-anchor="middle" font-size="9.2" font-weight="700" fill="#d1fae5">ACTUAL FUEL COST</text>
               <text x="840" y="391" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">
                 ~{{ hvac.formatCurrency(hvac.computedSystems()[0].costPerTherm, 2) }} / Therm
               </text>
@@ -399,15 +399,15 @@ interface PathButton {
               <text x="840" y="234" text-anchor="middle" font-size="9.5" font-weight="600" class="svg-text-muted">100% Free DHW + Overflow</text>
 
               <rect x="768" y="246" width="144" height="44" rx="8" class="svg-card" stroke="#fdba74" stroke-width="1.2" />
-              <text x="840" y="264" text-anchor="middle" font-size="9.2" font-weight="700" class="svg-text-orange">DHW + Pool Credits</text>
-              <text x="840" y="280" text-anchor="middle" font-size="10.5" font-weight="800" class="svg-text-primary">Saves $2.40 / Therm</text>
+              <text x="840" y="264" text-anchor="middle" font-size="9.2" font-weight="700" class="svg-text-orange">Avoided Sep. Bills</text>
+              <text x="840" y="280" text-anchor="middle" font-size="10.5" font-weight="800" class="svg-text-primary">DHW + Pool ~$2.40</text>
 
               <rect x="768" y="300" width="144" height="44" rx="8" class="svg-card" stroke="#86efac" stroke-width="1.2" />
-              <text x="840" y="318" text-anchor="middle" font-size="9.2" font-weight="700" class="svg-text-emerald">Gross Gas Fuel Burn</text>
-              <text x="840" y="334" text-anchor="middle" font-size="10.5" font-weight="800" class="svg-text-primary">Only ~$0.48 / Therm</text>
+              <text x="840" y="318" text-anchor="middle" font-size="9.2" font-weight="700" class="svg-text-emerald">Actual Gas Burn</text>
+              <text x="840" y="334" text-anchor="middle" font-size="10.5" font-weight="800" class="svg-text-primary">~$1.52 / Thm Gross</text>
 
               <rect x="768" y="356" width="144" height="46" rx="8" fill="#059669" />
-              <text x="840" y="375" text-anchor="middle" font-size="9.2" font-weight="700" fill="#d1fae5">NET OPERATING RESULT</text>
+              <text x="840" y="375" text-anchor="middle" font-size="9.2" font-weight="700" fill="#d1fae5">ACTUAL FUEL COST</text>
               <text x="840" y="391" text-anchor="middle" font-size="11.2" font-weight="800" fill="#ffffff">
                 {{ hvac.formatCurrency(hvac.computedSystems()[0].costPerTherm, 2) }} / Therm
               </text>

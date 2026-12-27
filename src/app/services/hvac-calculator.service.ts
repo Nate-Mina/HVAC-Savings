@@ -8,6 +8,11 @@ import {
   LIFECYCLE_ORDER,
 } from '../data/climate-and-rates.data';
 import {
+  ENGINE_MAX_LITERS,
+  ENGINE_MIN_LITERS,
+  runEngineOptimization,
+} from '../data/engine-sizing.data';
+import {
   AppTab,
   BriefingAddon,
   BriefingAddonId,
@@ -18,6 +23,9 @@ import {
   CrossoverMarker,
   DatasetKey,
   EfficiencyStageRow,
+  EngineOptimizationResult,
+  EnginePoint,
+  EnginePresetMode,
   EngineeringPoint,
   FlowPathFilter,
   HeroSavingsSummary,
@@ -192,8 +200,8 @@ const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
     heroTitle: 'Summer Cooling + Free Hot Water Tank Pre-Heating',
     heroBody:
       'Instead of wasting engine heat outdoors in summer, a liquid heat exchanger coil dumps radiator and exhaust heat into your domestic hot water tank. You get essentially ',
-    heroHighlightPhrase: '100% free hot showers & dishwashing all summer',
-    savingsEyebrow: 'Net Summer Savings (Cooling + DHW)',
+    heroHighlightPhrase: 'nearly all summer hot showers & dishwashing covered by one gas bill',
+    savingsEyebrow: 'Summer Fuel Savings (AC + DHW)',
     savingsPrimaryRef: 'vs. Standard Electric AC + Gas Water Heater',
     schematicEyebrow: 'System Architecture — Summer Cooling + Hot Water Recovery',
     schematicTitle: 'How Reversed Cooling & Hot Water Tank Heat Dumping Works',
@@ -204,16 +212,16 @@ const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
       radiator: '2. Coolant → DHW',
       exhaust: '3. Exhaust Jacket',
     },
-    tableTitle: 'Full Summer Cooling + Hot Water Net Cost Breakdown',
+    tableTitle: 'Full Summer Cooling + Hot Water Actual Cost Breakdown',
     prosTitle: 'Why Water Heating Recovery Changes Summer Math',
     pros: [
       {
-        lead: 'Dual-Purpose Fuel Burn',
-        body: 'Every therm of gas burned to run your AC also generates ~0.65 therms of usable hot water, eliminating your separate summer water heating bill.',
+        lead: 'One Gas Bill Covers Two Jobs',
+        body: 'You still pay actual gas to run the AC (~$1.72/therm net of blower savings), while engine heat also makes ~0.65 therms of usable hot water—avoiding a separate ~$1.16/therm gas water heater bill.',
       },
       {
-        lead: 'Near-Zero Net Cooling Cost',
-        body: 'Once you credit the gas or electricity you would have spent heating water (~$120–$380/summer), net cooling cost drops to ~$0.56/therm.',
+        lead: 'Honest Apples-to-Apples Accounting',
+        body: 'Rather than showing fake negative credits, each separate electric AC setup includes the separate water heater bill you would still pay to match the same household comfort.',
       },
       {
         lead: 'Year-Round Utilization',
@@ -242,12 +250,12 @@ const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
         subtitle: 'Reversed HP + Shaft Fan + Water Tank',
         source: 'Natural Gas Only',
         efficiency: '175% Combined (Zero Grid)',
-        gasCostPerTherm: 0.63,
+        gasCostPerTherm: 1.79,
         elecCostPerTherm: -0.07,
-        verdictLabel: 'Lowest Net Cost',
+        verdictLabel: 'Lowest Fuel Bill',
         barClass: 'bg-emerald-600 dark:bg-emerald-500',
         highlight: true,
-        tradeoff: 'Includes DHW credit + zero electric fan draw; needs outdoor dump once tank hits 140°F',
+        tradeoff: 'Actual gas burned covers cooling + DHW (no electric blower); needs outdoor dump past 140°F',
       },
       {
         id: 'high-eff-elec-ac',
@@ -322,9 +330,9 @@ const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
     heroTitle: 'Cooling Your House Pays for Heating Your Swimming Pool',
     heroBody:
       'Instead of dumping AC condenser heat into hot outdoor air, a titanium pool heat exchanger routes all indoor heat—plus any hot water tank overflow—straight into your pool. Cooler water (78–84°F) boosts compressor efficiency, producing a ',
-    heroHighlightPhrase: 'net negative operating cost once gas credits apply',
-    savingsEyebrow: 'Total Summer Savings (AC + DHW + Pool)',
-    savingsPrimaryRef: 'vs. Electric AC + Gas Pool & Water Heaters',
+    heroHighlightPhrase: 'one gas bill covering AC, hot water, and pool heating together',
+    savingsEyebrow: 'Total Summer Fuel Savings (AC + DHW + Pool)',
+    savingsPrimaryRef: 'vs. Electric AC + Separate Gas Pool & Water Heaters',
     schematicEyebrow: 'System Architecture — Summer Cooling + Pool & DHW Dump',
     schematicTitle: 'How House AC Heat & Tank Overflow Heat Your Swimming Pool',
     schematicDesc:
@@ -334,7 +342,7 @@ const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
       radiator: '2. Coolant Diverter',
       exhaust: '3. Exhaust Jacket',
     },
-    tableTitle: 'Full Summer Cooling + Hot Water + Pool Heating Net Cost',
+    tableTitle: 'Full Summer Cooling + Hot Water + Pool Heating Actual Cost',
     prosTitle: 'Why a Swimming Pool is the Ultimate Summer Heat Sink',
     pros: [
       {
@@ -343,11 +351,11 @@ const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
       },
       {
         lead: 'Higher AC Efficiency (Lower Head Pressure)',
-        body: 'Rejecting AC heat into 80°F pool water instead of 95°F summer air lowers refrigerant pressure, cutting engine fuel burn by ~12–15%.',
+        body: 'Rejecting AC heat into 80°F pool water instead of 95°F summer air lowers refrigerant pressure, cutting engine fuel burn from ~$1.72 to ~$1.45/therm.',
       },
       {
-        lead: 'Eliminates Separate Pool Heater Fuel',
-        body: 'Every 1 therm of cooling pumped out of your house delivers ~1.25 therms of free heat into the pool (~$1.24/therm credited vs. a separate gas pool heater).',
+        lead: 'Avoids Two Separate Appliance Bills',
+        body: 'You still pay actual gas to run the engine (~$1.45/therm), not a literal cash credit from the utility—savings come from avoiding separate gas DHW (~$1.16/thm) and pool heater (~$1.24/thm) bills.',
       },
     ],
     consTitle: 'Engineering Trade-offs of Pool Condenser Integration',
@@ -371,13 +379,13 @@ const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
         name: 'Gas-Engine AC + Pool + DHW',
         subtitle: 'Pool Condenser + Water Tank + Blower',
         source: 'Natural Gas Only',
-        efficiency: '295% Combined (Net Credit)',
-        gasCostPerTherm: -1.92,
-        elecCostPerTherm: 0,
-        verdictLabel: 'Net Credit',
+        efficiency: '295% Combined (1 Fuel Bill)',
+        gasCostPerTherm: 1.52,
+        elecCostPerTherm: -0.07,
+        verdictLabel: 'Lowest Total Bill',
         barClass: 'bg-emerald-600 dark:bg-emerald-500',
         highlight: true,
-        tradeoff: 'Credits both DHW ($1.16/thm) & pool heater ($1.24/thm); requires titanium exchanger',
+        tradeoff: 'Actual gas bill (~$1.45/thm) covers AC + DHW + pool; needs titanium coil & ~$650/yr maintenance',
       },
       {
         id: 'high-eff-elec-ac-pool',
@@ -390,7 +398,7 @@ const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
         verdictLabel: 'Best Separate Setup',
         barClass: 'bg-cyan-600 dark:bg-cyan-500',
         highlight: false,
-        tradeoff: 'Pays for electricity to dump AC heat outdoors while burning gas to heat the pool',
+        tradeoff: 'Pays electric AC + separate gas pool heater (+ gas DHW when matched apples-to-apples)',
       },
       {
         id: 'std-elec-ac-pool',
@@ -403,7 +411,7 @@ const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
         verdictLabel: 'Typical Pool Home',
         barClass: 'bg-indigo-600 dark:bg-indigo-400',
         highlight: false,
-        tradeoff: 'Double energy penalty: rejects house heat outside while buying gas for the pool',
+        tradeoff: 'Rejects house heat outside while paying separately for pool heat and hot water',
       },
       {
         id: 'elec-ac-elec-pool',
@@ -416,7 +424,7 @@ const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
         verdictLabel: 'Highest Cost',
         barClass: 'bg-rose-600 dark:bg-rose-500',
         highlight: false,
-        tradeoff: 'Extremely high electric bills when heating a pool alongside summer AC',
+        tradeoff: 'Highest utility spend when heating a pool alongside summer AC and DHW',
       },
     ],
     walkthrough: [
@@ -438,8 +446,8 @@ const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
         num: 3,
         accentClass: 'text-emerald-700 dark:text-emerald-400',
         numBgClass: 'bg-emerald-600/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
-        title: 'Double Utility Savings Credit',
-        desc: 'Saves ~$1.16/therm on domestic hot water plus ~$1.24/therm in gas pool-heater fuel, turning summer AC demand into a net seasonal energy credit.',
+        title: 'One Gas Bill Instead of Three',
+        desc: 'You still pay actual gas to run the engine (~$1.45/thm), not a cash refund—you save by eliminating ~$1.16/thm in separate hot water gas and ~$1.24/thm in separate pool heater gas.',
       },
     ],
   },
@@ -497,6 +505,12 @@ export class HvacCalculatorService {
   );
   readonly paybackBaselineId = signal<PaybackBaselineId>('furnace');
   readonly selectedChartYear = signal<number>(10);
+
+  // Engine sizing & longevity optimization state
+  readonly engineLongevityWeight = signal<number>(0.5);
+  readonly engineIncludeCapexPenalty = signal<boolean>(true);
+  readonly engineFollowOptimum = signal<boolean>(true);
+  readonly customEngineLiters = signal<number>(1.35);
 
   readonly isDark = signal<boolean>(this.readInitialTheme());
   readonly toastMessage = signal<string | null>(null);
@@ -588,9 +602,9 @@ export class HvacCalculatorService {
   });
 
   /**
-   * 12-month apples-to-apples fuel cost per system using active zone loads and enabled add-ons.
-   * Baseline systems include displaced separate DHW/pool/dryer bills when those add-ons are enabled
-   * so the 10-year cumulative chart and Product Briefing annual savings agree exactly.
+   * 12-month apples-to-apples ACTUAL out-of-pocket fuel cost per system (NO double counting).
+   * CHP pays only its actual gas burned; separate systems pay their HVAC fuel PLUS
+   * separate DHW / pool heater / electric dryer bills needed to match the same household services.
    */
   readonly annualFuelBySystem = computed<Record<LifecycleSystemKey, number>>(() => {
     const gFactor = this.gasFactor();
@@ -608,8 +622,7 @@ export class HvacCalculatorService {
         (dryer ? 0.42 * eFactor : 0)) *
       summerLoad;
 
-    const winterChp =
-      (1.34 * gFactor - 0.06 * eFactor - (dryer ? 0.25 * eFactor : 0)) * winterLoad;
+    const winterChp = Math.max(0, 1.34 * gFactor - 0.06 * eFactor) * winterLoad;
     const summerChp = this.briefingSummerNetPerTherm() * summerLoad;
 
     const winterFurnace = (1187 / 600) * gFactor * winterLoad;
@@ -763,36 +776,59 @@ export class HvacCalculatorService {
     const load = this.therms();
     const seriesByKey = new Map(this.tenYearSeries().map((s) => [s.key, s]));
 
-    return data.systems.map((sys, idx) => {
+    const dhwEnabled = this.dhwAddonEnabled();
+    const isSummer = this.season() === 'summer';
+    const separateDhwAdd = isSummer && dhwEnabled ? 1.16 * gFactor : 0;
+    const separateDryerAdd = dryerCredit;
+
+    const rawSystems = data.systems.map((sys, idx) => {
       const baseCostPerTherm = sys.gasCostPerTherm * gFactor + sys.elecCostPerTherm * eFactor;
-      const includeDryer = idx === 0 && dryerCredit > 0;
-      const costPerTherm = Number((baseCostPerTherm - (includeDryer ? dryerCredit : 0)).toFixed(2));
+      const isChp = idx === 0;
+      const extraSeparate = isChp ? 0 : separateDhwAdd + separateDryerAdd;
+      const rawCost = isChp ? Math.max(0, baseCostPerTherm) : baseCostPerTherm + extraSeparate;
+      const costPerTherm = Number(rawCost.toFixed(2));
       const seasonTotal = Math.round(costPerTherm * load);
       const lcKey = SYSTEM_TO_LIFECYCLE_KEY[sys.id] ?? 'furnace';
       const lc = seriesByKey.get(lcKey)!;
 
+      const addedNotes: string[] = [];
+      if (!isChp && separateDhwAdd > 0) addedNotes.push(`+$${separateDhwAdd.toFixed(2)}/thm sep. DHW`);
+      if (!isChp && separateDryerAdd > 0) addedNotes.push(`+$${separateDryerAdd.toFixed(2)}/thm sep. dryer`);
+
       return {
         id: sys.id,
-        name: includeDryer ? `${sys.name} + Hybrid Dryer` : sys.name,
-        subtitle: includeDryer
-          ? `${sys.subtitle} + Exhaust-Boosted Tank Dryer Coil`
-          : sys.subtitle,
+        name: isChp && dryerCredit > 0 ? `${sys.name} + Hybrid Dryer` : sys.name,
+        subtitle:
+          isChp && dryerCredit > 0
+            ? `${sys.subtitle} + Exhaust-Boosted Tank Dryer Coil`
+            : addedNotes.length
+              ? `${sys.subtitle} (+ matched sep. loads)`
+              : sys.subtitle,
         source: sys.source,
         efficiency: sys.efficiency,
         costPerTherm,
         seasonTotal,
-        isCredit: seasonTotal < 0,
+        isCredit: false,
         verdictLabel: sys.verdictLabel,
         barClass: sys.barClass,
         highlight: sys.highlight,
-        tradeoff: includeDryer
-          ? `${sys.tradeoff}; +$${dryerCredit.toFixed(2)}/thm hybrid dryer kWh credit`
-          : sys.tradeoff,
+        tradeoff: addedNotes.length
+          ? `${sys.tradeoff}; incl. ${addedNotes.join(', ')}`
+          : isChp && dryerCredit > 0
+            ? `${sys.tradeoff}; avoids ~$${dryerCredit.toFixed(2)}/thm electric dryer bill`
+            : sys.tradeoff,
         upfrontCost: lc.upfrontCost,
         annualMaintenance: lc.annualMaintenance,
         tenYearTotal: lc.tenYearTotal,
+        costDeltaVsChp: 0,
       };
     });
+
+    const chpTotal = rawSystems[0]?.seasonTotal ?? 0;
+    return rawSystems.map((sys, idx) => ({
+      ...sys,
+      costDeltaVsChp: idx === 0 ? 0 : sys.seasonTotal - chpTotal,
+    }));
   });
 
   readonly maxAbsSeasonCost = computed<number>(() => {
@@ -830,7 +866,7 @@ export class HvacCalculatorService {
     const load = this.therms();
     const dryerSavingsTotal = Math.round(this.dryerCreditPerTherm() * load);
     const dryerNote = this.dryerLoopEnabled()
-      ? ` (+${this.formatCurrency(dryerSavingsTotal, 0)} dryer credit)`
+      ? ` (avoids ~${this.formatCurrency(dryerSavingsTotal, 0)} sep. dryer)`
       : '';
     const gFactor = this.gasFactor();
 
@@ -848,19 +884,15 @@ export class HvacCalculatorService {
     }
 
     if (this.summerSink() === 'pool') {
-      const chpNet = systems[0].seasonTotal;
+      const chpActual = systems[0].seasonTotal;
       const stdAcPool = systems[2].seasonTotal;
-      const dhwCredit = Math.round(1.16 * gFactor * load);
-      const poolCredit = Math.round(1.24 * gFactor * load);
-      const netLabel =
-        chpNet < 0
-          ? `net ${this.formatCurrency(Math.abs(chpNet), 0)} credit`
-          : `net ${this.formatCurrency(chpNet, 0)} cost`;
+      const dhwAvoided = Math.round((this.dhwAddonEnabled() ? 1.16 : 0) * gFactor * load);
+      const poolAvoided = Math.round(1.24 * gFactor * load);
       return {
-        headlineValue: this.formatCurrency(stdAcPool - chpNet, 0),
+        headlineValue: this.formatCurrency(stdAcPool - chpActual, 0),
         accentClass: 'text-cyan-300',
-        primaryRef: 'vs. Electric AC + Gas Pool & DHW',
-        secondaryDetail: `Credits ${this.formatCurrency(poolCredit, 0)} pool + ${this.formatCurrency(dhwCredit, 0)} DHW${dryerNote} (${netLabel}).`,
+        primaryRef: 'vs. Electric AC + Separate Pool & DHW',
+        secondaryDetail: `Actual CHP gas bill: ${this.formatCurrency(chpActual, 0)} (avoids ~${this.formatCurrency(poolAvoided, 0)} pool${dhwAvoided > 0 ? ' + ' + this.formatCurrency(dhwAvoided, 0) + ' DHW' : ''}${dryerNote}).`,
         dryerSavingsTotal,
       };
     }
@@ -868,12 +900,12 @@ export class HvacCalculatorService {
     const chpCool = systems[0].seasonTotal;
     const highEff = systems[1].seasonTotal;
     const stdAc = systems[2].seasonTotal;
-    const dhwCredit = Math.round(1.16 * gFactor * load);
+    const dhwAvoided = Math.round((this.dhwAddonEnabled() ? 1.16 : 0) * gFactor * load);
     return {
       headlineValue: this.formatCurrency(stdAc - chpCool, 0),
       accentClass: 'text-sky-300',
       primaryRef: 'vs. Standard Electric AC + Gas DHW',
-      secondaryDetail: `Includes ${this.formatCurrency(dhwCredit, 0)} free hot water${dryerNote}, beating SEER2 20 AC by ${this.formatCurrency(highEff - chpCool, 0)}.`,
+      secondaryDetail: `Actual CHP gas bill: ${this.formatCurrency(chpCool, 0)}${dhwAvoided > 0 ? ` (avoids ~${this.formatCurrency(dhwAvoided, 0)} separate DHW)` : ''}${dryerNote}; beats SEER2 20 by ${this.formatCurrency(highEff - chpCool, 0)}.`,
       dryerSavingsTotal,
     };
   });
@@ -886,11 +918,15 @@ export class HvacCalculatorService {
     const payback = this.paybackSummary();
     const dryerTag = this.dryerLoopEnabled() ? ' + Hybrid Dryer Loop' : '';
     const header = `Home ${data.seasonName}${dryerTag} HVAC Comparison — IECC ${zone.shortLabel} (${zone.name}, ${zone.hdd65.toLocaleString()} HDD65 / ${zone.cdd50.toLocaleString()} CDD50) | ${load} Therms | Rates: ${presetLabel} ($${this.gasRate().toFixed(2)}/thm gas, $${this.electricRate().toFixed(3)}/kWh elec)`;
-    const lines = this.computedSystems().map((sys) => {
-      const totalLabel = sys.isCredit
-        ? `${this.formatCurrency(Math.abs(sys.seasonTotal), 0)} net credit`
-        : this.formatCurrency(sys.seasonTotal, 0);
-      return `• ${sys.name}: ${this.formatCurrency(sys.costPerTherm, 2)}/thm | ${totalLabel}/${data.seasonName.toLowerCase()} | 10-yr total ${this.formatCurrency(sys.tenYearTotal, 0)}`;
+    const lines = this.computedSystems().map((sys, idx) => {
+      const totalLabel = this.formatCurrency(sys.seasonTotal, 0);
+      const deltaPart =
+        idx === 0
+          ? ' | Gas-Engine baseline'
+          : sys.costDeltaVsChp >= 0
+            ? ` | +${this.formatCurrency(sys.costDeltaVsChp, 0)} more than Gas-Engine`
+            : ` | ${this.formatCurrency(-sys.costDeltaVsChp, 0)} less than Gas-Engine`;
+      return `• ${sys.name}: ${this.formatCurrency(sys.costPerTherm, 2)}/thm | ${totalLabel}/${data.seasonName.toLowerCase()}${deltaPart} | 10-yr total ${this.formatCurrency(sys.tenYearTotal, 0)}`;
     });
     const footer = `Estimated CHP Payback (${payback.baselineLabel}): ${payback.displayLabel} — ${payback.verdictNote}`;
     return [header, ...lines, footer].join('\n');
@@ -917,7 +953,7 @@ export class HvacCalculatorService {
         seasonScope: 'Summer & Shoulder Seasons',
         enabled: this.dhwAddonEnabled(),
         efficiencyBoostPct: 25,
-        creditLabel: `${this.formatCurrency(dhwSummerCredit, 2)}/thm summer credit`,
+        creditLabel: `avoids ${this.formatCurrency(dhwSummerCredit, 2)}/thm sep. DHW`,
         annualCreditValue: dhwAnnual,
         capitalCostIncrement: ADDON_CAPITAL_COSTS.dhw,
         tempTier: '120–140°F potable tank',
@@ -939,7 +975,7 @@ export class HvacCalculatorService {
         seasonScope: 'Summer Peak Cooling',
         enabled: this.summerSink() === 'pool',
         efficiencyBoostPct: 120,
-        creditLabel: `${this.formatCurrency(poolSummerCredit, 2)}/thm pool fuel credit`,
+        creditLabel: `avoids ${this.formatCurrency(poolSummerCredit, 2)}/thm sep. pool gas`,
         annualCreditValue: poolAnnual,
         capitalCostIncrement: ADDON_CAPITAL_COSTS.pool,
         tempTier: '78–84°F thermal sink',
@@ -990,39 +1026,20 @@ export class HvacCalculatorService {
     return total;
   });
 
+  /** Actual out-of-pocket CHP fuel cost per summer cooling therm (never a fake negative credit). */
   readonly briefingSummerNetPerTherm = computed<number>(() => {
     const gFactor = this.gasFactor();
     const eFactor = this.elecFactor();
-    const dhw = this.dhwAddonEnabled();
     const pool = this.summerSink() === 'pool';
-    const dryer = this.dryerLoopEnabled();
 
-    let net = (pool ? 0.48 : 1.79) * gFactor - 0.07 * eFactor;
-    if (dhw) net -= 1.16 * gFactor;
-    if (pool) net -= 1.24 * gFactor;
-    if (dryer) net -= 0.42 * eFactor;
-    return Number(net.toFixed(2));
+    const actual = (pool ? 1.52 : 1.79) * gFactor - 0.07 * eFactor;
+    return Number(Math.max(0, actual).toFixed(2));
   });
 
+  /** Exact match with annualFuelBySystem().furnace - annualFuelBySystem().chp (no double counting). */
   readonly briefingAnnualSavings = computed<number>(() => {
-    const gFactor = this.gasFactor();
-    const eFactor = this.elecFactor();
-    const winterLoad = this.annualWinterTherms();
-    const summerLoad = this.annualSummerTherms();
-
-    const winterChp = 1.34 * gFactor - 0.06 * eFactor - (this.dryerLoopEnabled() ? 0.25 * eFactor : 0);
-    const winterFurnace = (1187 / 600) * gFactor;
-    const winterSavings = (winterFurnace - winterChp) * winterLoad;
-
-    const summerBaselinePerTherm =
-      (6.565 / 3.3) * eFactor +
-      (this.dhwAddonEnabled() ? 1.16 * gFactor : 0) +
-      (this.summerSink() === 'pool' ? 1.24 * gFactor : 0) +
-      (this.dryerLoopEnabled() ? 0.42 * eFactor : 0);
-    const summerChp = this.briefingSummerNetPerTherm();
-    const summerSavings = (summerBaselinePerTherm - summerChp) * summerLoad;
-
-    return Math.round(winterSavings + summerSavings);
+    const fuel = this.annualFuelBySystem();
+    return Math.round(fuel.furnace - fuel.chp);
   });
 
   readonly briefingEfficiencyStages = computed<EfficiencyStageRow[]>(() => {
@@ -1040,37 +1057,37 @@ export class HvacCalculatorService {
         usefulUnits: 145,
         combinedEfficiency: '~150%',
         wasteRejected: 'Low in winter; ~72 units outdoors in summer',
-        summerNetPerTherm: Number((1.79 * gFactor - 0.07 * eFactor).toFixed(2)),
+        summerNetPerTherm: Number(Math.max(0, 1.79 * gFactor - 0.07 * eFactor).toFixed(2)),
         isActiveConfig: !dhw && !pool && !dryer,
       },
       {
         id: 'core-dhw',
         label: 'Core + Hot Water Heater Loop',
-        detail: 'Double-wall tank coil absorbs coolant & exhaust heat during AC operation',
+        detail: 'Same gas burn also covers DHW — avoids ~$1.16/thm separate water heater bill',
         usefulUnits: 170,
         combinedEfficiency: '~175%',
         wasteRejected: 'Only overflow above 140°F tank limit',
-        summerNetPerTherm: Number((0.63 * gFactor - 0.07 * eFactor).toFixed(2)),
+        summerNetPerTherm: Number(Math.max(0, 1.79 * gFactor - 0.07 * eFactor).toFixed(2)),
         isActiveConfig: dhw && !pool && !dryer,
       },
       {
         id: 'core-dhw-pool',
         label: 'Core + Hot Water + Swimming Pool Dump',
-        detail: '80°F titanium pool coil boosts AC COP to ~4.4 and captures overflow heat',
+        detail: '80°F titanium pool coil lowers head pressure (actual gas ~$1.45/thm covers AC + DHW + pool)',
         usefulUnits: 295,
         combinedEfficiency: '~295%',
         wasteRejected: 'Minimal (bypass only above ~86°F pool temp)',
-        summerNetPerTherm: Number((-1.92 * gFactor).toFixed(2)),
+        summerNetPerTherm: Number(Math.max(0, 1.52 * gFactor - 0.07 * eFactor).toFixed(2)),
         isActiveConfig: dhw && pool && !dryer,
       },
       {
         id: 'full-suite',
         label: 'Full Suite (+ Hybrid Hydronic Dryer Loop)',
-        detail: 'Adds 150°F tank-buffered dryer coil displacing ~92% of electric laundry heat',
+        detail: 'Adds 150°F tank-buffered dryer coil — avoids ~$0.42/thm summer electric dryer bill',
         usefulUnits: 313,
         combinedEfficiency: '~313%',
         wasteRejected: 'Near-zero usable waste heat rejected year-round',
-        summerNetPerTherm: Number((-1.92 * gFactor - 0.42 * eFactor).toFixed(2)),
+        summerNetPerTherm: Number(Math.max(0, 1.52 * gFactor - 0.07 * eFactor).toFixed(2)),
         isActiveConfig: dhw && pool && dryer,
       },
     ];
@@ -1120,7 +1137,7 @@ export class HvacCalculatorService {
         },
         {
           lead: 'Homes With Heated Pools',
-          body: 'Replacing a separate 84% gas pool heater turns summer cooling into a net seasonal utility credit.',
+          body: 'Replacing a separate 84% gas pool heater lets one gas bill (~$1.45/thm) cover AC, DHW, and pool heating together.',
         },
         {
           lead: 'High Hot Water & Laundry Demand',
@@ -1147,13 +1164,93 @@ export class HvacCalculatorService {
       `Active Optional Add-Ons (${activeAddons.length}/3):`,
       ...(activeAddons.length ? activeAddons : ['• None selected (Core Platform only)']),
       `Combined Peak Efficiency: ~${this.briefingCombinedEfficiency()}%`,
-      `Summer Net Cost/Therm: ${this.formatCurrency(this.briefingSummerNetPerTherm(), 2)}/thm`,
-      `Est. Annual Fuel Savings (${this.annualWinterTherms()} thm winter + ${this.annualSummerTherms()} thm summer): ${this.formatCurrency(this.briefingAnnualSavings(), 0)}/yr`,
+      `Actual Summer Fuel Cost/Therm: ${this.formatCurrency(this.briefingSummerNetPerTherm(), 2)}/thm`,
+      `Est. Annual Fuel Savings (${this.annualWinterTherms()} thm winter + ${this.annualSummerTherms()} thm summer): ${this.formatCurrency(this.briefingAnnualSavings(), 0)}/yr (before ~$650/yr engine maintenance)`,
       `Simple Payback (${payback.baselineLabel}): ${payback.displayLabel}`,
       `Utility Rates (${presetLabel}): $${this.gasRate().toFixed(2)}/thm gas | $${this.electricRate().toFixed(3)}/kWh electricity`,
     ];
     return lines.join('\n');
   });
+
+  readonly engineOptimization = computed<EngineOptimizationResult>(() => {
+    const zone = this.activeZone();
+    const dhw = this.dhwAddonEnabled();
+    const pool = this.summerSink() === 'pool';
+    const dryer = this.dryerLoopEnabled();
+
+    const winterDesignKw = 3.2 + Math.min(3.4, (this.annualWinterTherms() / 600) * 1.6);
+    const summerDesignKw = 3.0 + Math.min(2.6, (this.annualSummerTherms() / 250) * 1.1);
+    const homePeakKw =
+      Math.max(winterDesignKw, summerDesignKw) +
+      (pool ? 0.65 : 0) +
+      (dhw ? 0.25 : 0) +
+      (dryer ? 0.20 : 0);
+
+    const annualHeatEqHours = Math.min(
+      4400,
+      Math.max(1150, 850 + zone.hdd65 * 0.16 + zone.cdd50 * 0.24)
+    );
+
+    const addOnBoostPct = Math.max(0, this.briefingCombinedEfficiency() - 150);
+    const hasBufferSink = dhw || pool;
+
+    return runEngineOptimization(
+      { homePeakKw, annualHeatEqHours, addOnBoostPct, hasBufferSink },
+      this.engineLongevityWeight(),
+      this.engineIncludeCapexPenalty()
+    );
+  });
+
+  readonly inspectedEngine = computed<EnginePoint>(() => {
+    const opt = this.engineOptimization();
+    if (this.engineFollowOptimum()) return opt.optimum;
+    const targetL = this.customEngineLiters();
+    let closest = opt.points[0];
+    let bestDist = Infinity;
+    for (const pt of opt.points) {
+      const dist = Math.abs(Math.log(pt.displacementL) - Math.log(targetL));
+      if (dist < bestDist) {
+        bestDist = dist;
+        closest = pt;
+      }
+    }
+    return closest;
+  });
+
+  readonly enginePresetMode = computed<EnginePresetMode | null>(() => {
+    const w = this.engineLongevityWeight();
+    if (w <= 0.12) return 'efficiency';
+    if (Math.abs(w - 0.5) <= 0.05) return 'balanced';
+    if (w >= 0.88) return 'longevity';
+    return null;
+  });
+
+  setEngineLongevityWeight(weight: number): void {
+    if (!Number.isFinite(weight)) return;
+    this.engineLongevityWeight.set(Math.min(1, Math.max(0, weight)));
+  }
+
+  setEnginePresetMode(mode: EnginePresetMode): void {
+    if (mode === 'efficiency') this.engineLongevityWeight.set(0);
+    else if (mode === 'balanced') this.engineLongevityWeight.set(0.5);
+    else this.engineLongevityWeight.set(1);
+    this.engineFollowOptimum.set(true);
+  }
+
+  toggleEngineCapexPenalty(): void {
+    this.engineIncludeCapexPenalty.update((v) => !v);
+  }
+
+  selectEngineDisplacement(liters: number): void {
+    if (!Number.isFinite(liters)) return;
+    const clamped = Math.min(ENGINE_MAX_LITERS, Math.max(ENGINE_MIN_LITERS, liters));
+    this.customEngineLiters.set(Number(clamped.toFixed(2)));
+    this.engineFollowOptimum.set(false);
+  }
+
+  snapEngineToOptimum(): void {
+    this.engineFollowOptimum.set(true);
+  }
 
   selectClimateZone(zoneId: ClimateZoneId): void {
     this.selectedZoneId.set(zoneId);
