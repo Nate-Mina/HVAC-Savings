@@ -161,3 +161,82 @@ input[type="range"].hvac-slider:focus-visible::-webkit-slider-thumb {
 
 .schematic-svg .svg-text-red { fill: #b91c1c; }
 .dark .schematic-svg .svg-text-red { fill: #f87171; }
+
+/* IECC Climate Zone Map polygons (Light / Dark pairs) */
+.climate-zone-shape {
+  transition: fill 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    stroke-width 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.climate-zone-shape:focus-visible {
+  outline: none;
+  stroke: #0f172a;
+  stroke-width: 2.5px;
+}
+
+.dark .climate-zone-shape:focus-visible {
+  stroke: #f8fafc;
+}
+
+.iecc-zone-1 { fill: #c2410c; }
+.dark .iecc-zone-1 { fill: #c2410c; }
+
+.iecc-zone-2 { fill: #ea580c; }
+.dark .iecc-zone-2 { fill: #d95d16; }
+
+.iecc-zone-3 { fill: #eab308; }
+.dark .iecc-zone-3 { fill: #ca8a04; }
+
+.iecc-zone-4 { fill: #65a30d; }
+.dark .iecc-zone-4 { fill: #4d7c0f; }
+
+.iecc-zone-5 { fill: #0284c7; }
+.dark .iecc-zone-5 { fill: #0369a1; }
+
+.iecc-zone-6 { fill: #2563eb; }
+.dark .iecc-zone-6 { fill: #1d4ed8; }
+
+.iecc-zone-7 { fill: #4f46e5; }
+.dark .iecc-zone-7 { fill: #4338ca; }
+
+.iecc-zone-8 { fill: #6d28d9; }
+.dark .iecc-zone-8 { fill: #5b21b6; }
+
+.climate-outline { stroke: #ffffff; fill: none; }
+.dark .climate-outline { stroke: #0f172a; fill: none; }
+
+.climate-divider { stroke: rgba(255, 255, 255, 0.32); fill: none; }
+.dark .climate-divider { stroke: rgba(15, 23, 42, 0.42); fill: none; }
+
+.climate-inset-box { fill: #f8fafc; stroke: #e2e8f0; }
+.dark .climate-inset-box { fill: #0f172a; stroke: #1e293b; }
+
+.climate-label-text { fill: #ffffff; paint-order: stroke; stroke: rgba(15, 23, 42, 0.55); stroke-width: 2.5px; stroke-linejoin: round; }
+.dark .climate-label-text { fill: #f8fafc; paint-order: stroke; stroke: rgba(2, 6, 23, 0.72); stroke-width: 2.5px; stroke-linejoin: round; }
+
+.climate-caption-text { fill: #64748b; }
+.dark .climate-caption-text { fill: #94a3b8; }
+
+/* 10-Year Lifecycle Chart helpers */
+.lifecycle-grid { stroke: #e2e8f0; }
+.dark .lifecycle-grid { stroke: #1e293b; }
+
+.lifecycle-axis { stroke: #cbd5e1; }
+.dark .lifecycle-axis { stroke: #334155; }
+
+.lifecycle-label { fill: #64748b; }
+.dark .lifecycle-label { fill: #94a3b8; }
+
+.lifecycle-guide { stroke: #94a3b8; }
+.dark .lifecycle-guide { stroke: #475569; }
+
+.lifecycle-marker-ring { fill: #ffffff; }
+.dark .lifecycle-marker-ring { fill: #0f172a; }
+
+@media (prefers-reduced-motion: reduce) {
+  .climate-zone-shape {
+    transition: none;
+  }
+}

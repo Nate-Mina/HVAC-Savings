@@ -4,6 +4,8 @@ export type DatasetKey = 'winter' | 'summer' | 'summer_pool';
 export type FlowPathFilter = 'all' | 'heatpump' | 'radiator' | 'exhaust';
 export type AppTab = 'calculator' | 'briefing';
 export type BriefingAddonId = 'dhw' | 'pool' | 'dryer';
+export type ClimateZoneId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type PaybackBaselineId = 'furnace' | 'heatpump';
 
 export interface HvacSystemBase {
   id: string;
@@ -34,6 +36,10 @@ export interface ComputedHvacSystem {
   barClass: string;
   highlight: boolean;
   tradeoff: string;
+  /** Lifecycle pairing metrics (annualized year-round equivalent for this tier) */
+  upfrontCost: number;
+  annualMaintenance: number;
+  tenYearTotal: number;
 }
 
 export interface WalkthroughStep {
@@ -96,6 +102,7 @@ export interface BriefingAddon {
   efficiencyBoostPct: number;
   creditLabel: string;
   annualCreditValue: number;
+  capitalCostIncrement: number;
   tempTier: string;
   keyComponent: string;
   summary: string;
@@ -120,4 +127,89 @@ export interface EfficiencyStageRow {
 export interface BriefingChecklistGroup {
   title: string;
   points: EngineeringPoint[];
+}
+
+export interface ClimateZoneInfo {
+  id: ClimateZoneId;
+  name: string;
+  shortLabel: string;
+  hdd65: number;
+  cdd50: number;
+  moistureNote: string;
+  cities: string;
+  defaultWinterTherms: number;
+  defaultSummerTherms: number;
+  summary: string;
+  /** Light/dark fill tokens applied via CSS class .iecc-zone-{id} */
+  swatchHexLight: string;
+  swatchHexDark: string;
+}
+
+export interface RatePreset {
+  id: string;
+  name: string;
+  states: string;
+  gasRate: number;
+  electricRate: number;
+  note: string;
+}
+
+export type LifecycleSystemKey = 'chp' | 'furnace' | 'heatpump' | 'baseboard';
+
+export interface LifecycleProfile {
+  key: LifecycleSystemKey;
+  label: string;
+  shortLabel: string;
+  upfrontCost: number;
+  annualMaintenance: number;
+  note: string;
+  strokeLight: string;
+  strokeDark: string;
+  dotClass: string;
+}
+
+export interface LifecycleOverride {
+  upfrontCost: number;
+  annualMaintenance: number;
+}
+
+export interface TenYearPoint {
+  year: number;
+  cumulative: number;
+  fuelTotal: number;
+  maintenanceTotal: number;
+}
+
+export interface TenYearSeries {
+  key: LifecycleSystemKey;
+  label: string;
+  shortLabel: string;
+  upfrontCost: number;
+  annualFuel: number;
+  annualMaintenance: number;
+  annualOperating: number;
+  tenYearTotal: number;
+  strokeLight: string;
+  strokeDark: string;
+  dotClass: string;
+  points: TenYearPoint[];
+}
+
+export interface CrossoverMarker {
+  baselineKey: LifecycleSystemKey;
+  baselineLabel: string;
+  yearExact: number | null;
+  costAtCrossover: number | null;
+  label: string;
+}
+
+export interface PaybackSummary {
+  baselineKey: LifecycleSystemKey;
+  baselineLabel: string;
+  upfrontPremium: number;
+  annualOperatingSavings: number;
+  yearsExact: number | null;
+  displayLabel: string;
+  tenYearAdvantage: number;
+  verdictNote: string;
 }

@@ -1,23 +1,56 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
 import {
+  ADDON_CAPITAL_COSTS,
+  DEFAULT_LIFECYCLE_PROFILES,
+  EIA_RATE_PRESETS,
+  IECC_CLIMATE_ZONES,
+  IECC_ZONE_MAP,
+  LIFECYCLE_ORDER,
+} from '../data/climate-and-rates.data';
+import {
   AppTab,
   BriefingAddon,
   BriefingAddonId,
   BriefingChecklistGroup,
+  ClimateZoneId,
+  ClimateZoneInfo,
   ComputedHvacSystem,
+  CrossoverMarker,
   DatasetKey,
   EfficiencyStageRow,
   EngineeringPoint,
   FlowPathFilter,
   HeroSavingsSummary,
+  LifecycleOverride,
+  LifecycleSystemKey,
+  PaybackBaselineId,
+  PaybackSummary,
+  RatePreset,
   SeasonDataset,
   SeasonMode,
   SummerSink,
+  TenYearPoint,
+  TenYearSeries,
   WalkthroughStep,
 } from '../models/hvac.models';
 
 export const BASE_GAS_RATE = 1.88;
 export const BASE_ELECTRIC_RATE = 0.224;
+
+const SYSTEM_TO_LIFECYCLE_KEY: Record<string, LifecycleSystemKey> = {
+  'custom-chp': 'chp',
+  'custom-chp-cool': 'chp',
+  'custom-chp-pool': 'chp',
+  'gas-furnace': 'furnace',
+  'std-elec-ac': 'furnace',
+  'std-elec-ac-pool': 'furnace',
+  'electric-hp': 'heatpump',
+  'high-eff-elec-ac': 'heatpump',
+  'high-eff-elec-ac-pool': 'heatpump',
+  'electric-baseboard': 'baseboard',
+  'window-ac': 'baseboard',
+  'elec-ac-elec-pool': 'baseboard',
+};
 
 const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
   winter: {
@@ -412,17 +445,59 @@ const SEASONAL_DATA: Record<DatasetKey, SeasonDataset> = {
   },
 };
 
+function createDefaultLifecycleOverrides(): Record<LifecycleSystemKey, LifecycleOverride> {
+  return {
+    chp: {
+      upfrontCost: DEFAULT_LIFECYCLE_PROFILES.chp.upfrontCost,
+      annualMaintenance: DEFAULT_LIFECYCLE_PROFILES.chp.annualMaintenance,
+    },
+    furnace: {
+      upfrontCost: DEFAULT_LIFECYCLE_PROFILES.furnace.upfrontCost,
+      annualMaintenance: DEFAULT_LIFECYCLE_PROFILES.furnace.annualMaintenance,
+    },
+    heatpump: {
+      upfrontCost: DEFAULT_LIFECYCLE_PROFILES.heatpump.upfrontCost,
+      annualMaintenance: DEFAULT_LIFECYCLE_PROFILES.heatpump.annualMaintenance,
+    },
+    baseboard: {
+      upfrontCost: DEFAULT_LIFECYCLE_PROFILES.baseboard.upfrontCost,
+      annualMaintenance: DEFAULT_LIFECYCLE_PROFILES.baseboard.annualMaintenance,
+    },
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class HvacCalculatorService {
+  readonly climateZones: ClimateZoneInfo[] = IECC_CLIMATE_ZONES;
+  readonly ratePresets: RatePreset[] = EIA_RATE_PRESETS;
+  readonly lifecycleOrder: LifecycleSystemKey[] = LIFECYCLE_ORDER;
+  readonly defaultLifecycleProfiles = DEFAULT_LIFECYCLE_PROFILES;
+
   readonly activeTab = signal<AppTab>('calculator');
   readonly season = signal<SeasonMode>('winter');
   readonly summerSink = signal<SummerSink>('outdoor');
   readonly dhwAddonEnabled = signal<boolean>(true);
   readonly dryerLoopEnabled = signal<boolean>(false);
+
+  // Climate zone & load coupling
+  readonly selectedZoneId = signal<ClimateZoneId>(5);
+  readonly loadIsCustom = signal<boolean>(false);
   readonly therms = signal<number>(600);
+
   readonly pathFilter = signal<FlowPathFilter>('all');
+
+  // Regional utility rates
+  readonly activePresetId = signal<string>('baseline');
   readonly gasRate = signal<number>(BASE_GAS_RATE);
   readonly electricRate = signal<number>(BASE_ELECTRIC_RATE);
+
+  // Lifecycle & 10-year cumulative cost state
+  readonly lifecycleOverrides = signal<Record<LifecycleSystemKey, LifecycleOverride>>(
+    createDefaultLifecycleOverrides()
+  );
+  readonly paybackBaselineId = signal<PaybackBaselineId>('furnace');
+  readonly selectedChartYear = signal<number>(10);
+
   readonly isDark = signal<boolean>(this.readInitialTheme());
   readonly toastMessage = signal<string | null>(null);
 
@@ -456,6 +531,21 @@ export class HvacCalculatorService {
     return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
   }
 
+  readonly activeZone = computed<ClimateZoneInfo>(() => IECC_ZONE_MAP[this.selectedZoneId()]);
+
+  readonly activePreset = computed<RatePreset | null>(() => {
+    const id = this.activePresetId();
+    return this.ratePresets.find((p) => p.id === id) ?? null;
+  });
+
+  readonly annualWinterTherms = computed<number>(() =>
+    this.season() === 'winter' ? this.therms() : this.activeZone().defaultWinterTherms
+  );
+
+  readonly annualSummerTherms = computed<number>(() =>
+    this.season() === 'summer' ? this.therms() : this.activeZone().defaultSummerTherms
+  );
+
   readonly datasetKey = computed<DatasetKey>(() => {
     if (this.season() === 'winter') return 'winter';
     return this.summerSink() === 'pool' ? 'summer_pool' : 'summer';
@@ -472,10 +562,197 @@ export class HvacCalculatorService {
       Math.abs(this.electricRate() - BASE_ELECTRIC_RATE) > 0.001
   );
 
+  readonly hasCustomLifecycle = computed<boolean>(() => {
+    const ov = this.lifecycleOverrides();
+    return LIFECYCLE_ORDER.some((k) => {
+      const def = DEFAULT_LIFECYCLE_PROFILES[k];
+      return (
+        Math.abs(ov[k].upfrontCost - def.upfrontCost) > 0 ||
+        Math.abs(ov[k].annualMaintenance - def.annualMaintenance) > 0
+      );
+    });
+  });
+
+  readonly activeAddonCapitalCost = computed<number>(() => {
+    let total = 0;
+    if (this.dhwAddonEnabled()) total += ADDON_CAPITAL_COSTS.dhw;
+    if (this.summerSink() === 'pool') total += ADDON_CAPITAL_COSTS.pool;
+    if (this.dryerLoopEnabled()) total += ADDON_CAPITAL_COSTS.dryer;
+    return total;
+  });
+
   readonly dryerCreditPerTherm = computed<number>(() => {
     if (!this.dryerLoopEnabled()) return 0;
     const base = this.season() === 'winter' ? 0.25 : 0.42;
     return base * this.elecFactor();
+  });
+
+  /**
+   * 12-month apples-to-apples fuel cost per system using active zone loads and enabled add-ons.
+   * Baseline systems include displaced separate DHW/pool/dryer bills when those add-ons are enabled
+   * so the 10-year cumulative chart and Product Briefing annual savings agree exactly.
+   */
+  readonly annualFuelBySystem = computed<Record<LifecycleSystemKey, number>>(() => {
+    const gFactor = this.gasFactor();
+    const eFactor = this.elecFactor();
+    const winterLoad = this.annualWinterTherms();
+    const summerLoad = this.annualSummerTherms();
+    const dhw = this.dhwAddonEnabled();
+    const pool = this.summerSink() === 'pool';
+    const dryer = this.dryerLoopEnabled();
+
+    const separateWinter = dryer ? 0.25 * eFactor * winterLoad : 0;
+    const separateSummer =
+      ((dhw ? 1.16 * gFactor : 0) +
+        (pool ? 1.24 * gFactor : 0) +
+        (dryer ? 0.42 * eFactor : 0)) *
+      summerLoad;
+
+    const winterChp =
+      (1.34 * gFactor - 0.06 * eFactor - (dryer ? 0.25 * eFactor : 0)) * winterLoad;
+    const summerChp = this.briefingSummerNetPerTherm() * summerLoad;
+
+    const winterFurnace = (1187 / 600) * gFactor * winterLoad;
+    const summerFurnace = (6.565 / 3.3) * eFactor * summerLoad;
+
+    const winterHp = (1576 / 600) * eFactor * winterLoad;
+    const summerHp = (6.565 / 4.2) * eFactor * summerLoad;
+
+    const winterBase = (3939 / 600) * eFactor * winterLoad;
+    const summerBase = (6.565 / 2.4) * eFactor * summerLoad;
+
+    return {
+      chp: Math.round(winterChp + summerChp),
+      furnace: Math.round(winterFurnace + summerFurnace + separateWinter + separateSummer),
+      heatpump: Math.round(winterHp + summerHp + separateWinter + separateSummer),
+      baseboard: Math.round(winterBase + summerBase + separateWinter + separateSummer),
+    };
+  });
+
+  readonly tenYearSeries = computed<TenYearSeries[]>(() => {
+    const overrides = this.lifecycleOverrides();
+    const fuelMap = this.annualFuelBySystem();
+    const addonCap = this.activeAddonCapitalCost();
+
+    return LIFECYCLE_ORDER.map((key) => {
+      const profile = DEFAULT_LIFECYCLE_PROFILES[key];
+      const ov = overrides[key];
+      const upfrontCost = Math.round(ov.upfrontCost + (key === 'chp' ? addonCap : 0));
+      const annualMaintenance = Math.round(ov.annualMaintenance);
+      const annualFuel = fuelMap[key];
+      const annualOperating = annualFuel + annualMaintenance;
+
+      const points: TenYearPoint[] = [];
+      for (let year = 0; year <= 10; year++) {
+        const fuelTotal = annualFuel * year;
+        const maintenanceTotal = annualMaintenance * year;
+        points.push({
+          year,
+          cumulative: upfrontCost + fuelTotal + maintenanceTotal,
+          fuelTotal,
+          maintenanceTotal,
+        });
+      }
+
+      return {
+        key,
+        label: profile.label,
+        shortLabel: profile.shortLabel,
+        upfrontCost,
+        annualFuel,
+        annualMaintenance,
+        annualOperating,
+        tenYearTotal: points[10].cumulative,
+        strokeLight: profile.strokeLight,
+        strokeDark: profile.strokeDark,
+        dotClass: profile.dotClass,
+        points,
+      };
+    });
+  });
+
+  readonly paybackSummary = computed<PaybackSummary>(() => {
+    const baselineKey = this.paybackBaselineId();
+    const all = this.tenYearSeries();
+    const chp = all.find((s) => s.key === 'chp')!;
+    const baseline = all.find((s) => s.key === baselineKey)!;
+
+    const upfrontPremium = chp.upfrontCost - baseline.upfrontCost;
+    const annualOperatingSavings = baseline.annualOperating - chp.annualOperating;
+    const tenYearAdvantage = baseline.tenYearTotal - chp.tenYearTotal;
+
+    if (upfrontPremium <= 0 && annualOperatingSavings >= 0) {
+      return {
+        baselineKey,
+        baselineLabel: baseline.shortLabel,
+        upfrontPremium,
+        annualOperatingSavings,
+        yearsExact: 0,
+        displayLabel: 'Immediate',
+        tenYearAdvantage,
+        verdictNote: `Lower upfront and lower annual cost vs. ${baseline.shortLabel}.`,
+      };
+    }
+
+    if (annualOperatingSavings <= 0) {
+      return {
+        baselineKey,
+        baselineLabel: baseline.shortLabel,
+        upfrontPremium,
+        annualOperatingSavings,
+        yearsExact: null,
+        displayLabel: '> 10 yrs',
+        tenYearAdvantage,
+        verdictNote: `Operating savings do not offset engine maintenance at current rates and loads.`,
+      };
+    }
+
+    const rawYears = upfrontPremium / annualOperatingSavings;
+    if (rawYears <= 10) {
+      return {
+        baselineKey,
+        baselineLabel: baseline.shortLabel,
+        upfrontPremium,
+        annualOperatingSavings,
+        yearsExact: Number(rawYears.toFixed(1)),
+        displayLabel: `${rawYears.toFixed(1)} yrs`,
+        tenYearAdvantage,
+        verdictNote: `Breaks even in year ${rawYears.toFixed(1)}; saves ${this.formatCurrency(tenYearAdvantage, 0)} net over 10 yrs.`,
+      };
+    }
+
+    return {
+      baselineKey,
+      baselineLabel: baseline.shortLabel,
+      upfrontPremium,
+      annualOperatingSavings,
+      yearsExact: null,
+      displayLabel: '> 10 yrs',
+      tenYearAdvantage,
+      verdictNote: `Simple payback ~${rawYears.toFixed(1)} yrs at current rates (${this.formatCurrency(Math.abs(tenYearAdvantage), 0)} behind at yr 10).`,
+    };
+  });
+
+  readonly crossoverMarker = computed<CrossoverMarker>(() => {
+    const summary = this.paybackSummary();
+    const chp = this.tenYearSeries().find((s) => s.key === 'chp')!;
+    if (summary.yearsExact === null || summary.yearsExact === 0) {
+      return {
+        baselineKey: summary.baselineKey,
+        baselineLabel: summary.baselineLabel,
+        yearExact: null,
+        costAtCrossover: null,
+        label: summary.displayLabel,
+      };
+    }
+    const costAtCrossover = Math.round(chp.upfrontCost + chp.annualOperating * summary.yearsExact);
+    return {
+      baselineKey: summary.baselineKey,
+      baselineLabel: summary.baselineLabel,
+      yearExact: summary.yearsExact,
+      costAtCrossover,
+      label: `Break-even ${summary.yearsExact.toFixed(1)} yrs`,
+    };
   });
 
   readonly computedSystems = computed<ComputedHvacSystem[]>(() => {
@@ -484,12 +761,15 @@ export class HvacCalculatorService {
     const eFactor = this.elecFactor();
     const dryerCredit = this.dryerCreditPerTherm();
     const load = this.therms();
+    const seriesByKey = new Map(this.tenYearSeries().map((s) => [s.key, s]));
 
     return data.systems.map((sys, idx) => {
       const baseCostPerTherm = sys.gasCostPerTherm * gFactor + sys.elecCostPerTherm * eFactor;
       const includeDryer = idx === 0 && dryerCredit > 0;
       const costPerTherm = Number((baseCostPerTherm - (includeDryer ? dryerCredit : 0)).toFixed(2));
       const seasonTotal = Math.round(costPerTherm * load);
+      const lcKey = SYSTEM_TO_LIFECYCLE_KEY[sys.id] ?? 'furnace';
+      const lc = seriesByKey.get(lcKey)!;
 
       return {
         id: sys.id,
@@ -508,6 +788,9 @@ export class HvacCalculatorService {
         tradeoff: includeDryer
           ? `${sys.tradeoff}; +$${dryerCredit.toFixed(2)}/thm hybrid dryer kWh credit`
           : sys.tradeoff,
+        upfrontCost: lc.upfrontCost,
+        annualMaintenance: lc.annualMaintenance,
+        tenYearTotal: lc.tenYearTotal,
       };
     });
   });
@@ -597,28 +880,34 @@ export class HvacCalculatorService {
 
   readonly summaryText = computed<string>(() => {
     const data = this.activeDataset();
+    const zone = this.activeZone();
     const load = this.therms();
+    const presetLabel = this.activePreset()?.name ?? 'Custom';
+    const payback = this.paybackSummary();
     const dryerTag = this.dryerLoopEnabled() ? ' + Hybrid Dryer Loop' : '';
-    const header = `Home ${data.seasonName}${dryerTag} HVAC Cost Comparison (${load} Therms | Gas $${this.gasRate().toFixed(2)}/thm, Elec $${this.electricRate().toFixed(3)}/kWh):`;
+    const header = `Home ${data.seasonName}${dryerTag} HVAC Comparison — IECC ${zone.shortLabel} (${zone.name}, ${zone.hdd65.toLocaleString()} HDD65 / ${zone.cdd50.toLocaleString()} CDD50) | ${load} Therms | Rates: ${presetLabel} ($${this.gasRate().toFixed(2)}/thm gas, $${this.electricRate().toFixed(3)}/kWh elec)`;
     const lines = this.computedSystems().map((sys) => {
       const totalLabel = sys.isCredit
         ? `${this.formatCurrency(Math.abs(sys.seasonTotal), 0)} net credit`
         : this.formatCurrency(sys.seasonTotal, 0);
-      return `• ${sys.name}: ${this.formatCurrency(sys.costPerTherm, 2)}/therm | ${totalLabel}/${data.seasonName.toLowerCase()}`;
+      return `• ${sys.name}: ${this.formatCurrency(sys.costPerTherm, 2)}/thm | ${totalLabel}/${data.seasonName.toLowerCase()} | 10-yr total ${this.formatCurrency(sys.tenYearTotal, 0)}`;
     });
-    return [header, ...lines].join('\n');
+    const footer = `Estimated CHP Payback (${payback.baselineLabel}): ${payback.displayLabel} — ${payback.verdictNote}`;
+    return [header, ...lines, footer].join('\n');
   });
 
   readonly briefingAddons = computed<BriefingAddon[]>(() => {
     const gFactor = this.gasFactor();
     const eFactor = this.elecFactor();
+    const winterLoad = this.annualWinterTherms();
+    const summerLoad = this.annualSummerTherms();
     const dhwSummerCredit = 1.16 * gFactor;
     const poolSummerCredit = 1.24 * gFactor;
     const dryerWinterCredit = 0.25 * eFactor;
     const dryerSummerCredit = 0.42 * eFactor;
-    const dhwAnnual = Math.round(dhwSummerCredit * 250);
-    const poolAnnual = Math.round(poolSummerCredit * 250);
-    const dryerAnnual = Math.round(dryerWinterCredit * 600 + dryerSummerCredit * 250);
+    const dhwAnnual = Math.round(dhwSummerCredit * summerLoad);
+    const poolAnnual = Math.round(poolSummerCredit * summerLoad);
+    const dryerAnnual = Math.round(dryerWinterCredit * winterLoad + dryerSummerCredit * summerLoad);
 
     return [
       {
@@ -630,6 +919,7 @@ export class HvacCalculatorService {
         efficiencyBoostPct: 25,
         creditLabel: `${this.formatCurrency(dhwSummerCredit, 2)}/thm summer credit`,
         annualCreditValue: dhwAnnual,
+        capitalCostIncrement: ADDON_CAPITAL_COSTS.dhw,
         tempTier: '120–140°F potable tank',
         keyComponent: 'Vented double-wall heat exchanger coil',
         summary:
@@ -651,6 +941,7 @@ export class HvacCalculatorService {
         efficiencyBoostPct: 120,
         creditLabel: `${this.formatCurrency(poolSummerCredit, 2)}/thm pool fuel credit`,
         annualCreditValue: poolAnnual,
+        capitalCostIncrement: ADDON_CAPITAL_COSTS.pool,
         tempTier: '78–84°F thermal sink',
         keyComponent: 'Marine-grade titanium heat exchanger',
         summary:
@@ -672,6 +963,7 @@ export class HvacCalculatorService {
         efficiencyBoostPct: 18,
         creditLabel: `${this.formatCurrency(dryerWinterCredit, 2)} winter / ${this.formatCurrency(dryerSummerCredit, 2)} summer`,
         annualCreditValue: dryerAnnual,
+        capitalCostIncrement: ADDON_CAPITAL_COSTS.dryer,
         tempTier: '145–155°F buffered coil',
         keyComponent: 'Hydronic air-to-water intake coil',
         summary:
@@ -705,7 +997,6 @@ export class HvacCalculatorService {
     const pool = this.summerSink() === 'pool';
     const dryer = this.dryerLoopEnabled();
 
-    // Base summer fuel burn with outdoor condenser (no DHW credit) minus shaft-driven blower credit
     let net = (pool ? 0.48 : 1.79) * gFactor - 0.07 * eFactor;
     if (dhw) net -= 1.16 * gFactor;
     if (pool) net -= 1.24 * gFactor;
@@ -716,15 +1007,13 @@ export class HvacCalculatorService {
   readonly briefingAnnualSavings = computed<number>(() => {
     const gFactor = this.gasFactor();
     const eFactor = this.elecFactor();
-    const winterLoad = 600;
-    const summerLoad = 250;
+    const winterLoad = this.annualWinterTherms();
+    const summerLoad = this.annualSummerTherms();
 
-    // Winter savings vs 95% condensing gas furnace
     const winterChp = 1.34 * gFactor - 0.06 * eFactor - (this.dryerLoopEnabled() ? 0.25 * eFactor : 0);
     const winterFurnace = (1187 / 600) * gFactor;
     const winterSavings = (winterFurnace - winterChp) * winterLoad;
 
-    // Summer savings vs SEER2 15 AC (+ separate gas DHW & pool heater when those add-ons are enabled)
     const summerBaselinePerTherm =
       (6.565 / 3.3) * eFactor +
       (this.dhwAddonEnabled() ? 1.16 * gFactor : 0) +
@@ -733,7 +1022,6 @@ export class HvacCalculatorService {
     const summerChp = this.briefingSummerNetPerTherm();
     const summerSavings = (summerBaselinePerTherm - summerChp) * summerLoad;
 
-    // When DHW is enabled, subtract the double-counted baseline credit? Wait: baseline INCLUDES the separate DHW/pool/dryer bill we replace, so baseline - net IS the true dollar savings!
     return Math.round(winterSavings + summerSavings);
   });
 
@@ -843,33 +1131,99 @@ export class HvacCalculatorService {
   ];
 
   readonly briefingCopyText = computed<string>(() => {
+    const zone = this.activeZone();
+    const payback = this.paybackSummary();
+    const presetLabel = this.activePreset()?.name ?? 'Custom';
     const activeAddons = this.briefingAddons()
       .filter((a) => a.enabled)
-      .map((a) => `• ${a.name} (+${a.efficiencyBoostPct}% eff. | ${a.creditLabel})`);
+      .map(
+        (a) =>
+          `• ${a.name} (+${a.efficiencyBoostPct}% eff. | +${this.formatCurrency(a.capitalCostIncrement, 0)} est. hardware | ${a.creditLabel})`
+      );
     const lines = [
       'Home HVAC Economics — Product Briefing',
+      `Climate Zone: IECC ${zone.shortLabel} (${zone.name}) — ${zone.hdd65.toLocaleString()} HDD65 / ${zone.cdd50.toLocaleString()} CDD50`,
       `Core System: Gas-Engine CHP Heat Pump + Belt-Driven Blower (~150% base winter efficiency)`,
       `Active Optional Add-Ons (${activeAddons.length}/3):`,
       ...(activeAddons.length ? activeAddons : ['• None selected (Core Platform only)']),
       `Combined Peak Efficiency: ~${this.briefingCombinedEfficiency()}%`,
       `Summer Net Cost/Therm: ${this.formatCurrency(this.briefingSummerNetPerTherm(), 2)}/thm`,
-      `Est. Annual Savings (600 thm winter + 250 thm summer): ${this.formatCurrency(this.briefingAnnualSavings(), 0)}/yr`,
-      `Utility Rates: $${this.gasRate().toFixed(2)}/thm gas | $${this.electricRate().toFixed(3)}/kWh electricity`,
+      `Est. Annual Fuel Savings (${this.annualWinterTherms()} thm winter + ${this.annualSummerTherms()} thm summer): ${this.formatCurrency(this.briefingAnnualSavings(), 0)}/yr`,
+      `Simple Payback (${payback.baselineLabel}): ${payback.displayLabel}`,
+      `Utility Rates (${presetLabel}): $${this.gasRate().toFixed(2)}/thm gas | $${this.electricRate().toFixed(3)}/kWh electricity`,
     ];
     return lines.join('\n');
   });
 
+  selectClimateZone(zoneId: ClimateZoneId): void {
+    this.selectedZoneId.set(zoneId);
+    this.loadIsCustom.set(false);
+    const zone = IECC_ZONE_MAP[zoneId];
+    this.therms.set(
+      this.season() === 'winter' ? zone.defaultWinterTherms : zone.defaultSummerTherms
+    );
+  }
+
+  resetLoadToZone(): void {
+    this.loadIsCustom.set(false);
+    const zone = this.activeZone();
+    this.therms.set(
+      this.season() === 'winter' ? zone.defaultWinterTherms : zone.defaultSummerTherms
+    );
+  }
+
+  applyRatePreset(presetId: string): void {
+    const preset = this.ratePresets.find((p) => p.id === presetId);
+    if (!preset) return;
+    this.activePresetId.set(preset.id);
+    this.gasRate.set(preset.gasRate);
+    this.electricRate.set(preset.electricRate);
+  }
+
+  setPaybackBaseline(baseline: PaybackBaselineId): void {
+    this.paybackBaselineId.set(baseline);
+  }
+
+  setSelectedChartYear(year: number): void {
+    this.selectedChartYear.set(Math.min(10, Math.max(0, Math.round(year))));
+  }
+
+  updateLifecycleValue(
+    key: LifecycleSystemKey,
+    field: 'upfrontCost' | 'annualMaintenance',
+    value: number
+  ): void {
+    if (!Number.isFinite(value)) return;
+    const clamped =
+      field === 'upfrontCost'
+        ? Math.min(80000, Math.max(0, Math.round(value)))
+        : Math.min(5000, Math.max(0, Math.round(value)));
+    this.lifecycleOverrides.update((prev) => ({
+      ...prev,
+      [key]: {
+        ...prev[key],
+        [field]: clamped,
+      },
+    }));
+  }
+
+  resetLifecycleDefaults(): void {
+    this.lifecycleOverrides.set(createDefaultLifecycleOverrides());
+  }
+
   setSeason(mode: SeasonMode): void {
     this.season.set(mode);
-    const nextDefault = this.activeDataset().defaultTherms;
-    this.therms.set(nextDefault);
+    const zone = this.activeZone();
+    this.loadIsCustom.set(false);
+    this.therms.set(mode === 'winter' ? zone.defaultWinterTherms : zone.defaultSummerTherms);
   }
 
   setSummerSink(sink: SummerSink): void {
     this.summerSink.set(sink);
     if (this.season() !== 'summer') {
       this.season.set('summer');
-      this.therms.set(this.activeDataset().defaultTherms);
+      this.loadIsCustom.set(false);
+      this.therms.set(this.activeZone().defaultSummerTherms);
     }
   }
 
@@ -880,6 +1234,7 @@ export class HvacCalculatorService {
   setTherms(value: number): void {
     const clamped = Math.min(1200, Math.max(100, Math.round(value / 50) * 50));
     this.therms.set(clamped);
+    this.loadIsCustom.set(true);
   }
 
   setPathFilter(path: FlowPathFilter): void {
@@ -889,14 +1244,17 @@ export class HvacCalculatorService {
   setGasRate(rate: number): void {
     if (!Number.isFinite(rate)) return;
     this.gasRate.set(Math.min(6, Math.max(0.4, rate)));
+    this.activePresetId.set('custom');
   }
 
   setElectricRate(rate: number): void {
     if (!Number.isFinite(rate)) return;
     this.electricRate.set(Math.min(0.8, Math.max(0.05, rate)));
+    this.activePresetId.set('custom');
   }
 
   resetRates(): void {
+    this.activePresetId.set('baseline');
     this.gasRate.set(BASE_GAS_RATE);
     this.electricRate.set(BASE_ELECTRIC_RATE);
   }
@@ -953,7 +1311,8 @@ export class HvacCalculatorService {
 
   openBriefingInCalculator(): void {
     this.season.set('summer');
-    this.therms.set(250);
+    this.loadIsCustom.set(false);
+    this.therms.set(this.activeZone().defaultSummerTherms);
     this.activeTab.set('calculator');
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });

@@ -20,7 +20,9 @@ export type IconName =
   | 'lock'
   | 'unlock'
   | 'eye'
-  | 'eye-off';
+  | 'eye-off'
+  | 'map-pin'
+  | 'trending-up';
 
 @Component({
   selector: 'app-icon',
@@ -139,6 +141,14 @@ export type IconName =
           <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
           <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
           <path d="m2 2 20 20" />
+        }
+        @case ('map-pin') {
+          <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+          <circle cx="12" cy="10" r="3" />
+        }
+        @case ('trending-up') {
+          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+          <polyline points="16 7 22 7 22 13" />
         }
       }
     </svg>

@@ -124,6 +124,17 @@ import { IconComponent } from './icon.component';
                 {{ hvac.therms() }}
               </span>
               Therms
+              <span
+                *ngIf="!hvac.loadIsCustom(); else customLoadTag"
+                class="ml-1 text-[10px] text-slate-400 dark:text-slate-500"
+              >
+                ({{ hvac.activeZone().shortLabel }})
+              </span>
+              <ng-template #customLoadTag>
+                <span class="ml-1 text-[10px] text-amber-600 dark:text-amber-400 font-semibold">
+                  (Custom)
+                </span>
+              </ng-template>
             </label>
             <input
               id="thermLoadSlider"
@@ -205,7 +216,11 @@ import { IconComponent } from './icon.component';
 
         <div class="flex items-center gap-3">
           <span class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            Baseline: \${{ baseGas.toFixed(2) }}/thm gas · \${{ baseElec.toFixed(3) }}/kWh elec
+            Preset:
+            <strong class="text-slate-700 dark:text-slate-200">
+              {{ hvac.activePreset()?.name ?? 'Custom' }}
+            </strong>
+            · Ref: \${{ baseGas.toFixed(2) }}/thm · \${{ baseElec.toFixed(3) }}/kWh
           </span>
           <button
             *ngIf="hvac.hasCustomRates()"

@@ -17,6 +17,10 @@ import { HvacCalculatorService } from '../services/hvac-calculator.service';
             <span [ngClass]="kickerColorClass()">
               {{ hvac.activeDataset().heroKicker }}
             </span>
+            <span aria-hidden="true" class="text-slate-600">·</span>
+            <span class="text-slate-300">
+              IECC {{ hvac.activeZone().shortLabel }} ({{ hvac.activeZone().name }})
+            </span>
             <ng-container *ngIf="hvac.dryerLoopEnabled()">
               <span aria-hidden="true" class="text-slate-600">·</span>
               <span class="text-amber-300">Hybrid Tank-Dryer Loop Active</span>
@@ -66,6 +70,22 @@ import { HvacCalculatorService } from '../services/hvac-calculator.service';
           <p class="text-xs text-slate-400 leading-relaxed tabular-nums">
             {{ hvac.heroSavings().secondaryDetail }}
           </p>
+
+          <div class="pt-3 mt-3 border-t border-slate-800 flex items-center justify-between gap-2 text-xs tabular-nums">
+            <span class="text-slate-400">
+              Est. Payback ({{ hvac.paybackSummary().baselineLabel }})
+            </span>
+            <span
+              class="font-mono font-bold"
+              [ngClass]="
+                hvac.paybackSummary().yearsExact !== null
+                  ? 'text-emerald-400'
+                  : 'text-amber-300'
+              "
+            >
+              {{ hvac.paybackSummary().displayLabel }}
+            </span>
+          </div>
         </div>
       </div>
     </section>

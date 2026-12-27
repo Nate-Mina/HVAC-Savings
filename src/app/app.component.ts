@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { AuthGateComponent } from './components/auth-gate.component';
+import { ClimateZoneMapComponent } from './components/climate-zone-map.component';
 import { ComparisonTableComponent } from './components/comparison-table.component';
 import { ControlToolbarComponent } from './components/control-toolbar.component';
 import { FooterComponent } from './components/footer.component';
 import { HeaderComponent } from './components/header.component';
 import { HeroBannerComponent } from './components/hero-banner.component';
+import { LifecycleChartComponent } from './components/lifecycle-chart.component';
 import { ProductBriefingComponent } from './components/product-briefing.component';
 import { SchematicDiagramComponent } from './components/schematic-diagram.component';
 import { SummaryCardsComponent } from './components/summary-cards.component';
@@ -23,8 +25,10 @@ import { HvacCalculatorService } from './services/hvac-calculator.service';
     HeaderComponent,
     ControlToolbarComponent,
     HeroBannerComponent,
+    ClimateZoneMapComponent,
     SummaryCardsComponent,
     SchematicDiagramComponent,
+    LifecycleChartComponent,
     ComparisonTableComponent,
     TradeoffsSectionComponent,
     ProductBriefingComponent,
@@ -48,8 +52,10 @@ import { HvacCalculatorService } from './services/hvac-calculator.service';
         >
           <app-control-toolbar></app-control-toolbar>
           <app-hero-banner></app-hero-banner>
+          <app-climate-zone-map></app-climate-zone-map>
           <app-summary-cards></app-summary-cards>
           <app-schematic-diagram></app-schematic-diagram>
+          <app-lifecycle-chart></app-lifecycle-chart>
           <app-comparison-table></app-comparison-table>
           <app-tradeoffs-section></app-tradeoffs-section>
         </div>

@@ -23,7 +23,7 @@ import { IconComponent } from './icon.component';
             <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-300">
               <span class="text-emerald-400">Product Briefing</span>
               <span aria-hidden="true" class="text-slate-600">·</span>
-              <span>Modular Residential CHP Platform</span>
+              <span>IECC {{ hvac.activeZone().shortLabel }} ({{ hvac.activeZone().name }})</span>
               <span aria-hidden="true" class="text-slate-600">·</span>
               <span>{{ activeAddonCount() }} of 3 optional add-ons active</span>
             </div>
@@ -79,24 +79,37 @@ import { IconComponent } from './icon.component';
 
             <div class="grid grid-cols-2 gap-4 pt-4 border-t border-slate-800">
               <div>
-                <div class="text-[11px] text-slate-400">Est. Annual Savings</div>
+                <div class="text-[11px] text-slate-400">Est. Annual Fuel Savings</div>
                 <div class="font-mono text-lg font-bold tabular-nums text-white mt-0.5">
                   {{ hvac.formatCurrency(hvac.briefingAnnualSavings(), 0) }}
                 </div>
               </div>
               <div>
-                <div class="text-[11px] text-slate-400">Summer Net / Therm</div>
+                <div class="text-[11px] text-slate-400">
+                  Payback ({{ hvac.paybackSummary().baselineLabel }})
+                </div>
                 <div
                   class="font-mono text-lg font-bold tabular-nums mt-0.5"
                   [ngClass]="
-                    hvac.briefingSummerNetPerTherm() < 0
+                    hvac.paybackSummary().yearsExact !== null
                       ? 'text-emerald-400'
-                      : 'text-sky-300'
+                      : 'text-amber-300'
                   "
                 >
-                  {{ hvac.formatCurrency(hvac.briefingSummerNetPerTherm(), 2) }}
+                  {{ hvac.paybackSummary().displayLabel }}
                 </div>
               </div>
+            </div>
+            <div class="text-[11px] font-mono text-slate-400 tabular-nums">
+              Summer net/thm:
+              <span
+                [ngClass]="
+                  hvac.briefingSummerNetPerTherm() < 0 ? 'text-emerald-400' : 'text-sky-300'
+                "
+              >
+                {{ hvac.formatCurrency(hvac.briefingSummerNetPerTherm(), 2) }}
+              </span>
+              · {{ hvac.activePreset()?.name ?? 'Custom' }} rates
             </div>
           </div>
         </div>
@@ -115,7 +128,7 @@ import { IconComponent } from './icon.component';
             </p>
           </div>
           <span class="text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-            Annual baseline: 600 thm winter · 250 thm summer
+            {{ hvac.activeZone().shortLabel }} loads: {{ hvac.annualWinterTherms() }} thm winter · {{ hvac.annualSummerTherms() }} thm summer
           </span>
         </div>
 
@@ -172,6 +185,12 @@ import { IconComponent } from './icon.component';
                   <span>Fuel credit</span>
                   <span class="font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                     ~{{ hvac.formatCurrency(addon.annualCreditValue, 0) }}/yr
+                  </span>
+                </div>
+                <div class="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
+                  <span>Est. hardware add-on</span>
+                  <span class="font-mono text-slate-700 dark:text-slate-200 tabular-nums">
+                    +{{ hvac.formatCurrency(addon.capitalCostIncrement, 0) }}
                   </span>
                 </div>
               </div>

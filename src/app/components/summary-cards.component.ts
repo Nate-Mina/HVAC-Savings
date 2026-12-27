@@ -106,6 +106,13 @@ import { HvacCalculatorService } from '../services/hvac-calculator.service';
                 <span class="tabular-nums">{{ hvac.therms() }} thm</span>
               </div>
             </div>
+
+            <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+              <span>Cap {{ hvac.formatCurrency(sys.upfrontCost, 0) }} · {{ hvac.formatCurrency(sys.annualMaintenance, 0) }}/yr</span>
+              <span class="font-semibold text-slate-700 dark:text-slate-200">
+                10yr {{ formatCompact(sys.tenYearTotal) }}
+              </span>
+            </div>
           </div>
         </article>
       </div>
@@ -143,5 +150,11 @@ export class SummaryCardsComponent {
         .map((s) => s.seasonTotal)
     );
     return Math.min(66, Math.max(4, Math.round((sys.seasonTotal / maxCost) * 64)));
+  }
+
+  formatCompact(amount: number): string {
+    const absK = Math.abs(amount) / 1000;
+    const prefix = amount < 0 ? '-' : '';
+    return `${prefix}$${absK.toFixed(1)}k`;
   }
 }

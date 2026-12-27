@@ -21,7 +21,7 @@ import { IconComponent } from './icon.component';
             {{ hvac.activeDataset().tableTitle }}
           </h2>
           <p class="text-sm text-slate-500 dark:text-slate-400">
-            Comparing cost per therm (100,000 BTU) and total seasonal operating expense.
+            Cost per therm (100,000 BTU), seasonal fuel spend, installed capital, maintenance, and 10-year cumulative total.
           </p>
         </div>
 
@@ -44,10 +44,13 @@ import { IconComponent } from './icon.component';
               <th class="py-3.5 px-6 whitespace-nowrap">HVAC System</th>
               <th class="py-3.5 px-6 whitespace-nowrap">Energy Source</th>
               <th class="py-3.5 px-6 whitespace-nowrap">Effective Efficiency</th>
-              <th class="py-3.5 px-6 text-right whitespace-nowrap">Cost / Therm</th>
-              <th class="py-3.5 px-6 text-right whitespace-nowrap tabular-nums">
-                {{ hvac.activeDataset().seasonName }} Cost ({{ hvac.therms() }} Thm)
+              <th class="py-3.5 px-5 text-right whitespace-nowrap">Cost / Therm</th>
+              <th class="py-3.5 px-5 text-right whitespace-nowrap tabular-nums">
+                {{ hvac.activeDataset().seasonName }} ({{ hvac.therms() }} Thm)
               </th>
+              <th class="py-3.5 px-5 text-right whitespace-nowrap">Upfront</th>
+              <th class="py-3.5 px-5 text-right whitespace-nowrap">Maint. / Yr</th>
+              <th class="py-3.5 px-5 text-right whitespace-nowrap">10-Yr Total</th>
               <th class="py-3.5 px-6">Practicality &amp; Trade-offs</th>
             </tr>
           </thead>
@@ -88,7 +91,7 @@ import { IconComponent } from './icon.component';
               </td>
 
               <td
-                class="py-4 px-6 text-right font-mono font-semibold tabular-nums whitespace-nowrap"
+                class="py-4 px-5 text-right font-mono font-semibold tabular-nums whitespace-nowrap"
                 [ngClass]="
                   sys.costPerTherm < 0
                     ? 'text-emerald-700 dark:text-emerald-400'
@@ -99,7 +102,7 @@ import { IconComponent } from './icon.component';
               </td>
 
               <td
-                class="py-4 px-6 text-right font-mono font-bold text-base tabular-nums whitespace-nowrap"
+                class="py-4 px-5 text-right font-mono font-bold text-base tabular-nums whitespace-nowrap"
                 [ngClass]="
                   sys.highlight || sys.isCredit
                     ? 'text-emerald-700 dark:text-emerald-400'
@@ -113,6 +116,25 @@ import { IconComponent } from './icon.component';
                 <ng-template #costCell>
                   {{ hvac.formatCurrency(sys.seasonTotal, 0) }}
                 </ng-template>
+              </td>
+
+              <td class="py-4 px-5 text-right font-mono text-xs text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
+                {{ hvac.formatCurrency(sys.upfrontCost, 0) }}
+              </td>
+
+              <td class="py-4 px-5 text-right font-mono text-xs text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
+                {{ hvac.formatCurrency(sys.annualMaintenance, 0) }}
+              </td>
+
+              <td
+                class="py-4 px-5 text-right font-mono font-semibold text-sm tabular-nums whitespace-nowrap"
+                [ngClass]="
+                  sys.highlight
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-slate-800 dark:text-slate-100'
+                "
+              >
+                {{ hvac.formatCurrency(sys.tenYearTotal, 0) }}
               </td>
 
               <td class="py-4 px-6 text-xs text-slate-500 dark:text-slate-400 max-w-xs leading-relaxed">

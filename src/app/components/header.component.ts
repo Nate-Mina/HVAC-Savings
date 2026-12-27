@@ -110,9 +110,10 @@ export class HeaderComponent {
   readonly auth = inject(AuthGateService);
 
   readonly sectionLinks: SectionLink[] = [
+    { label: 'Climate', sectionId: 'climate' },
     { label: 'Schematic', sectionId: 'schematic' },
+    { label: 'Lifecycle', sectionId: 'lifecycle' },
     { label: 'Comparison', sectionId: 'comparison' },
-    { label: 'Trade-offs', sectionId: 'tradeoffs' },
   ];
 
   switchTab(tab: AppTab): void {
