@@ -114,6 +114,7 @@ export class HeaderComponent {
     { label: 'Schematic', sectionId: 'schematic' },
     { label: 'Lifecycle', sectionId: 'lifecycle' },
     { label: 'Engine Size', sectionId: 'sizing' },
+    { label: 'Compare & CO2', sectionId: 'compare' },
   ];
 
   switchTab(tab: AppTab): void {

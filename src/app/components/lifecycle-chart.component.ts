@@ -40,7 +40,7 @@ const PLOT_H = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
           </h2>
           <p class="text-sm text-slate-500 dark:text-slate-400 tabular-nums">
             Upfront equipment + 12-month fuel ({{ hvac.annualWinterTherms() }} winter /
-            {{ hvac.annualSummerTherms() }} summer thm) + annual maintenance.
+            {{ hvac.annualSummerTherms() }} summer thm) + annual maintenance<span *ngIf="hvac.taxCredit25cEnabled()" class="text-indigo-600 dark:text-indigo-400 font-medium"> · -$2k 25C Credit applied</span>.
           </p>
         </div>
 
@@ -437,7 +437,15 @@ const PLOT_H = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
                 [for]="'upfront-' + key"
                 class="block text-[11px] font-medium text-slate-500 dark:text-slate-400"
               >
-                {{ key === 'chp' ? 'Base Upfront ($ excl. add-ons)' : 'Upfront Installed ($)' }}
+                <ng-container *ngIf="key === 'chp'">
+                  Base Upfront ({{ hvac.syncEngineSizeToCosts() && !hvac.chpUpfrontManualOverride() ? hvac.inspectedEngine().displacementL.toFixed(2) + 'L synced' : 'excl. add-ons' }})
+                </ng-container>
+                <ng-container *ngIf="key === 'heatpump'">
+                  Upfront Installed ($) <span *ngIf="hvac.taxCredit25cEnabled()" class="text-indigo-600 dark:text-indigo-400">(-$2k 25C net)</span>
+                </ng-container>
+                <ng-container *ngIf="key !== 'chp' && key !== 'heatpump'">
+                  Upfront Installed ($)
+                </ng-container>
               </label>
               <input
                 [id]="'upfront-' + key"
@@ -445,7 +453,7 @@ const PLOT_H = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
                 min="0"
                 max="80000"
                 step="250"
-                [value]="hvac.lifecycleOverrides()[key].upfrontCost"
+                [value]="key === 'chp' ? hvac.effectiveChpBaseUpfront() : hvac.lifecycleOverrides()[key].upfrontCost"
                 (input)="onLifecycleInput($event, key, 'upfrontCost')"
                 class="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
@@ -456,7 +464,7 @@ const PLOT_H = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
                 [for]="'maint-' + key"
                 class="block text-[11px] font-medium text-slate-500 dark:text-slate-400"
               >
-                Annual Maintenance ($ / yr)
+                Annual Maintenance ($ / yr)<span *ngIf="key === 'chp' && hvac.syncEngineSizeToCosts() && !hvac.chpMaintManualOverride()" class="text-emerald-600 dark:text-emerald-400"> (synced)</span>
               </label>
               <input
                 [id]="'maint-' + key"
@@ -464,7 +472,7 @@ const PLOT_H = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
                 min="0"
                 max="5000"
                 step="25"
-                [value]="hvac.lifecycleOverrides()[key].annualMaintenance"
+                [value]="key === 'chp' ? hvac.effectiveChpAnnualMaint() : hvac.lifecycleOverrides()[key].annualMaintenance"
                 (input)="onLifecycleInput($event, key, 'annualMaintenance')"
                 class="w-full px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />

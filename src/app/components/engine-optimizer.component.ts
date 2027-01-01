@@ -108,19 +108,35 @@ const LOG_MAX = Math.log(ENGINE_MAX_LITERS);
           </div>
         </div>
 
-        <button
-          type="button"
-          (click)="hvac.toggleEngineCapexPenalty()"
-          [attr.aria-pressed]="hvac.engineIncludeCapexPenalty()"
-          [ngClass]="
-            hvac.engineIncludeCapexPenalty()
-              ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white'
-              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
-          "
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto"
-        >
-          <span>Size Cost Penalty: {{ hvac.engineIncludeCapexPenalty() ? 'On' : 'Off' }}</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          <button
+            type="button"
+            (click)="hvac.toggleSyncEngineSizeToCosts()"
+            [attr.aria-pressed]="hvac.syncEngineSizeToCosts()"
+            [ngClass]="
+              hvac.syncEngineSizeToCosts()
+                ? 'bg-emerald-700 text-white border-emerald-700 dark:bg-emerald-500 dark:border-emerald-500 dark:text-slate-950'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+            "
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span>Sync Size to Costs &amp; Payback: {{ hvac.syncEngineSizeToCosts() ? 'On' : 'Off' }}</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="hvac.toggleEngineCapexPenalty()"
+            [attr.aria-pressed]="hvac.engineIncludeCapexPenalty()"
+            [ngClass]="
+              hvac.engineIncludeCapexPenalty()
+                ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+            "
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span>Size Cost Penalty: {{ hvac.engineIncludeCapexPenalty() ? 'On' : 'Off' }}</span>
+          </button>
+        </div>
       </div>
 
       <!-- Optimal Recommendation Summary Strip -->
@@ -475,7 +491,9 @@ const LOG_MAX = Math.log(ENGINE_MAX_LITERS);
           </div>
 
           <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/35 p-3 space-y-0.5">
-            <div class="text-[11px] text-slate-500 dark:text-slate-400">Size Status &amp; Cost</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">
+              {{ hvac.syncEngineSizeToCosts() ? 'Synced CHP Cost Impact' : 'Size Status &amp; Cost' }}
+            </div>
             <div
               class="text-sm font-bold truncate"
               [ngClass]="statusToneClass(inspected().statusTone)"
@@ -483,8 +501,9 @@ const LOG_MAX = Math.log(ENGINE_MAX_LITERS);
               {{ inspected().statusLabel }}
             </div>
             <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-              Cap {{ hvac.formatCurrency(inspected().engineCapex, 0) }} ·
-              {{ hvac.formatCurrency(inspected().annualOverhaulReserve + inspected().annualServiceCost, 0) }}/yr svc
+              CHP {{ hvac.formatCurrency(hvac.effectiveChpBaseUpfront(), 0) }} ·
+              {{ hvac.formatCurrency(hvac.effectiveChpAnnualMaint(), 0) }}/yr ·
+              {{ hvac.chpFuelMultiplier().toFixed(2) }}x fuel
             </div>
           </div>
         </div>

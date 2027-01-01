@@ -3,6 +3,8 @@ export type SummerSink = 'outdoor' | 'pool';
 export type DatasetKey = 'winter' | 'summer' | 'summer_pool';
 export type FlowPathFilter = 'all' | 'heatpump' | 'radiator' | 'exhaust';
 export type AppTab = 'calculator' | 'briefing';
+export type CalculatorSubTab = 'overview' | 'lifecycle' | 'sizing' | 'compare';
+export type InsulationTier = 'leaky' | 'standard' | 'tight';
 export type BriefingAddonId = 'dhw' | 'pool' | 'dryer';
 export type ClimateZoneId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export type PaybackBaselineId = 'furnace' | 'heatpump';
@@ -153,7 +155,16 @@ export interface RatePreset {
   states: string;
   gasRate: number;
   electricRate: number;
+  gridCo2KgPerKwh: number;
   note: string;
+}
+
+export interface InsulationProfile {
+  id: InsulationTier;
+  label: string;
+  shortLabel: string;
+  loadMultiplier: number;
+  description: string;
 }
 
 export type LifecycleSystemKey = 'chp' | 'furnace' | 'heatpump' | 'baseboard';
@@ -269,4 +280,86 @@ export interface EngineOptimizationResult {
   recommendationHeadline: string;
   recommendationReason: string;
 }
+
+export interface SyncedEngineEconomics {
+  displacementL: number;
+  baseUpfrontCost: number;
+  annualMaintenance: number;
+  fuelMultiplier: number;
+  effectiveEffPct: number;
+}
+
+export interface SystemEmissionsRow {
+  key: LifecycleSystemKey;
+  label: string;
+  shortLabel: string;
+  annualGasTherms: number;
+  annualElecKwh: number;
+  directCo2Tons: number;
+  methaneCo2eTons: number;
+  electricCo2Tons: number;
+  totalAnnualTons: number;
+  tenYearTons: number;
+  barClass: string;
+  highlight: boolean;
+}
+
+export interface ScenarioRestoreState {
+  zoneId: ClimateZoneId;
+  season: SeasonMode;
+  summerSink: SummerSink;
+  dhwAddonEnabled: boolean;
+  dryerLoopEnabled: boolean;
+  homeSqFt: number;
+  insulationTier: InsulationTier;
+  therms: number;
+  loadIsCustom: boolean;
+  activePresetId: string;
+  gasRate: number;
+  electricRate: number;
+  touEnabled: boolean;
+  touPeakMultiplier: number;
+  taxCredit25cEnabled: boolean;
+  includeMethaneLeakage: boolean;
+  syncEngineSizeToCosts: boolean;
+  engineFollowOptimum: boolean;
+  customEngineLiters: number;
+  engineLongevityWeight: number;
+  paybackBaselineId: PaybackBaselineId;
+}
+
+export interface SavedScenarioSnapshot {
+  slot: 'A' | 'B';
+  savedAtLabel: string;
+  title: string;
+  zoneShortLabel: string;
+  zoneName: string;
+  homeSqFt: number;
+  insulationLabel: string;
+  seasonLabel: string;
+  therms: number;
+  ratePresetName: string;
+  gasRate: number;
+  electricRate: number;
+  touEnabled: boolean;
+  touPeakMultiplier: number;
+  taxCredit25cEnabled: boolean;
+  addonSummary: string;
+  engineLiters: number;
+  engineClass: string;
+  chpUpfrontCost: number;
+  chpAnnualMaint: number;
+  chpSeasonCost: number;
+  chpAnnualFuel: number;
+  furnaceAnnualFuel: number;
+  heatpumpAnnualFuel: number;
+  paybackDisplay: string;
+  chpTenYearTotal: number;
+  furnaceTenYearTotal: number;
+  heatpumpTenYearTotal: number;
+  chpAnnualTonsCo2: number;
+  heatpumpAnnualTonsCo2: number;
+  restore: ScenarioRestoreState;
+}
+
 

@@ -19,11 +19,23 @@ import { HvacCalculatorService } from '../services/hvac-calculator.service';
             </span>
             <span aria-hidden="true" class="text-slate-600">·</span>
             <span class="text-slate-300">
-              IECC {{ hvac.activeZone().shortLabel }} ({{ hvac.activeZone().name }})
+              IECC {{ hvac.activeZone().shortLabel }} ({{ hvac.homeSqFt().toLocaleString() }} sq ft)
             </span>
+            <ng-container *ngIf="hvac.syncEngineSizeToCosts()">
+              <span aria-hidden="true" class="text-slate-600">·</span>
+              <span class="font-mono text-emerald-300">
+                {{ hvac.inspectedEngine().displacementL.toFixed(2) }} L Engine
+              </span>
+            </ng-container>
+            <ng-container *ngIf="hvac.touEnabled()">
+              <span aria-hidden="true" class="text-slate-600">·</span>
+              <span class="text-amber-300">
+                TOU {{ hvac.touPeakMultiplier().toFixed(2) }}x
+              </span>
+            </ng-container>
             <ng-container *ngIf="hvac.dryerLoopEnabled()">
               <span aria-hidden="true" class="text-slate-600">·</span>
-              <span class="text-amber-300">Hybrid Tank-Dryer Loop Active</span>
+              <span class="text-amber-300">Hybrid Dryer Loop</span>
             </ng-container>
           </div>
 

@@ -2,23 +2,60 @@ import {
   BriefingAddonId,
   ClimateZoneId,
   ClimateZoneInfo,
+  InsulationProfile,
+  InsulationTier,
   LifecycleProfile,
   LifecycleSystemKey,
   RatePreset,
 } from '../models/hvac.models';
 
-/** Zone 5 (Cool) anchors directly to the original baseline loads. */
+/** Zone 5 (Cool) anchors directly to the original baseline loads for a 2,200 sq ft home. */
 export const ANCHOR_HDD65 = 6300;
 export const ANCHOR_CDD50 = 1150;
 export const ANCHOR_WINTER_THERMS = 600;
 export const ANCHOR_SUMMER_THERMS = 250;
+export const BASE_HOME_SQ_FT = 2200;
+
+/** EPA residential combustion & upstream supply-chain emission constants */
+export const EPA_GAS_KG_CO2_PER_THERM = 5.30;
+export const METHANE_UPSTREAM_KG_CO2E_PER_THERM = 1.12;
+export const DEFAULT_GRID_CO2_KG_PER_KWH = 0.38;
+
+/** Federal Inflation Reduction Act Section 25C tax credit for qualified electric heat pumps */
+export const TAX_CREDIT_25C_HEAT_PUMP = 2000;
+
+export const INSULATION_PROFILES: Record<InsulationTier, InsulationProfile> = {
+  leaky: {
+    id: 'leaky',
+    label: 'Older / Leaky Envelope',
+    shortLabel: 'Leaky (1.28x)',
+    loadMultiplier: 1.28,
+    description: 'Pre-1980 framing, minimal air sealing, R-19 attic',
+  },
+  standard: {
+    id: 'standard',
+    label: 'Standard Code Home',
+    shortLabel: 'Standard (1.0x)',
+    loadMultiplier: 1.0,
+    description: 'Typical 2x4/2x6 cavity insulation & double-pane glass',
+  },
+  tight: {
+    id: 'tight',
+    label: 'Air-Sealed + R-49 Attic',
+    shortLabel: 'Tight (0.78x)',
+    loadMultiplier: 0.78,
+    description: 'Continuous exterior foam, blower-door <3 ACH50',
+  },
+};
+
+export const INSULATION_ORDER: InsulationTier[] = ['leaky', 'standard', 'tight'];
 
 export function scaleThermsFromDegreeDays(
   degreeDays: number,
   anchorDegreeDays: number,
   anchorTherms: number,
   min = 100,
-  max = 1200
+  max = 1800
 ): number {
   const raw = (degreeDays / anchorDegreeDays) * anchorTherms;
   const rounded = Math.round(raw / 50) * 50;
@@ -159,7 +196,8 @@ export const EIA_RATE_PRESETS: RatePreset[] = [
     states: 'Model Ref.',
     gasRate: 1.88,
     electricRate: 0.224,
-    note: 'Original calculator baseline',
+    gridCo2KgPerKwh: 0.38,
+    note: 'Original calculator baseline (US avg eGRID ~0.38 kg CO2/kWh)',
   },
   {
     id: 'northeast',
@@ -167,7 +205,8 @@ export const EIA_RATE_PRESETS: RatePreset[] = [
     states: 'MA, CT, NY, NJ, ME',
     gasRate: 2.52,
     electricRate: 0.285,
-    note: 'High electric & winter gas spread',
+    gridCo2KgPerKwh: 0.24,
+    note: 'High electric & winter gas spread (0.24 kg CO2/kWh)',
   },
   {
     id: 'midwest',
@@ -175,7 +214,8 @@ export const EIA_RATE_PRESETS: RatePreset[] = [
     states: 'IL, MI, MN, OH, WI',
     gasRate: 1.24,
     electricRate: 0.162,
-    note: 'Affordable gas, heavy winter load',
+    gridCo2KgPerKwh: 0.48,
+    note: 'Affordable gas, coal/gas grid (0.48 kg CO2/kWh)',
   },
   {
     id: 'south',
@@ -183,7 +223,8 @@ export const EIA_RATE_PRESETS: RatePreset[] = [
     states: 'TX, FL, GA, NC, LA',
     gasRate: 1.56,
     electricRate: 0.148,
-    note: 'Moderate rates, cooling-dominated',
+    gridCo2KgPerKwh: 0.39,
+    note: 'Moderate rates, cooling-dominated (0.39 kg CO2/kWh)',
   },
   {
     id: 'mountain',
@@ -191,7 +232,8 @@ export const EIA_RATE_PRESETS: RatePreset[] = [
     states: 'CO, UT, MT, WY, ID',
     gasRate: 0.98,
     electricRate: 0.132,
-    note: 'Lowest residential gas in US',
+    gridCo2KgPerKwh: 0.52,
+    note: 'Lowest gas in US, higher grid carbon (0.52 kg CO2/kWh)',
   },
   {
     id: 'pacific-nw',
@@ -199,7 +241,8 @@ export const EIA_RATE_PRESETS: RatePreset[] = [
     states: 'WA, OR',
     gasRate: 1.38,
     electricRate: 0.118,
-    note: 'Low hydro power favors electric HP',
+    gridCo2KgPerKwh: 0.11,
+    note: 'Low-carbon hydro power favors electric HP (0.11 kg CO2/kWh)',
   },
   {
     id: 'california',
@@ -207,7 +250,8 @@ export const EIA_RATE_PRESETS: RatePreset[] = [
     states: 'CA',
     gasRate: 2.18,
     electricRate: 0.298,
-    note: 'Steep electric tariff drives gas ROI',
+    gridCo2KgPerKwh: 0.21,
+    note: 'Steep electric tariff, clean solar grid (0.21 kg CO2/kWh)',
   },
   {
     id: 'hawaii',
@@ -215,7 +259,8 @@ export const EIA_RATE_PRESETS: RatePreset[] = [
     states: 'HI',
     gasRate: 5.20,
     electricRate: 0.435,
-    note: 'Highest US gas & electric rates',
+    gridCo2KgPerKwh: 0.66,
+    note: 'Highest US gas & oil-fired grid (0.66 kg CO2/kWh)',
   },
 ];
 

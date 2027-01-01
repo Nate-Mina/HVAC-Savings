@@ -3,6 +3,7 @@ import {
   EngineBenchmarkEvaluated,
   EngineOptimizationResult,
   EnginePoint,
+  SyncedEngineEconomics,
 } from '../models/hvac.models';
 
 export const ENGINE_MIN_LITERS = 0.15;
@@ -331,3 +332,37 @@ export function runEngineOptimization(
     recommendationReason,
   };
 }
+
+/**
+ * Translates an active engine selection into synchronized CHP base upfront cost
+ * (anchored around the $14,000 residential average at ~1.35-1.5 L optimal size),
+ * annual routine maintenance + overhaul reserve (anchored around ~$650/yr at balanced optimum),
+ * and core fuel burn multiplier relative to the optimal efficiency point.
+ */
+export function computeSyncedChpEconomics(
+  engine: EnginePoint,
+  opt: EngineOptimizationResult
+): SyncedEngineEconomics {
+  const refEngineCapex = 7850;
+  const refServiceCost = 850;
+  const refCoreEff = Math.max(115, opt.optimum.combinedEffPct);
+
+  const scaledUpfront = 14000 * (0.52 + 0.48 * (engine.engineCapex / refEngineCapex));
+  const baseUpfrontCost = Math.round(clamp(scaledUpfront, 8200, 52000) / 50) * 50;
+
+  const rawService = engine.annualOverhaulReserve + engine.annualServiceCost;
+  const annualMaintenance = Math.round(clamp(650 * (rawService / refServiceCost), 380, 4200) / 10) * 10;
+
+  const fuelMultiplier = Number(
+    clamp(refCoreEff / Math.max(60, engine.combinedEffPct), 0.85, 1.85).toFixed(3)
+  );
+
+  return {
+    displacementL: engine.displacementL,
+    baseUpfrontCost,
+    annualMaintenance,
+    fuelMultiplier,
+    effectiveEffPct: engine.combinedEffPct,
+  };
+}
+
